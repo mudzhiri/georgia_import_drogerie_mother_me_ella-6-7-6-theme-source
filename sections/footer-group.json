@@ -27,9 +27,30 @@
         "show_policies_info": true,
         "show_payments": false
       }
+    },
+    "mm_newsletter_popup": {
+      "type": "mm-newsletter-popup",
+      "settings": {
+        "enable_popup": true,
+        "delay_seconds": 3,
+        "dismiss_days": 14,
+        "eyebrow": "",
+        "title": "",
+        "text": "",
+        "benefit_1": "",
+        "benefit_2": "",
+        "benefit_3": "",
+        "email_label": "",
+        "email_placeholder": "",
+        "submit_label": "",
+        "dismiss_label": "",
+        "note": "",
+        "success": ""
+      }
     }
   },
   "order": [
-    "mm_footer"
+    "mm_footer",
+    "mm_newsletter_popup"
   ]
 }
