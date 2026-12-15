@@ -25,11 +25,17 @@
 /* Keep existing mm-logo size hooks working for the lockup */
 .header-navigation .header-logo .header__heading-logo.mm-logo-mark,
 .header-navigation .header-logo .mm-logo-mark,
-.header__heading-link .mm-logo-mark,
-.header-mobile .mm-logo-mark,
-.header-mobile .header__heading-logo.mm-logo-mark {
+.header__heading-link .mm-logo-mark {
   width: var(--mm-logo-mark-width, 210px) !important;
   max-width: min(100%, 240px) !important;
+  height: auto !important;
+  display: inline-block !important;
+  margin-inline: 0 !important;
+}
+
+/* Mobile/tablet sizes owned by mm-header.css (≤1024) — avoid competing widths */
+.header-mobile .mm-logo-mark,
+.header-mobile .header__heading-logo.mm-logo-mark {
   height: auto !important;
   display: inline-block !important;
   margin-inline: 0 !important;
@@ -40,17 +46,6 @@
 .header-logo:has(.mm-logo-mark) .h2,
 .header__heading-link:has(.mm-logo-mark) .h2 {
   display: none !important;
-}
-
-@media screen and (max-width: 749px) {
-  .mm-logo-mark {
-    --mm-logo-mark-width: 180px;
-  }
-
-  .header-mobile .mm-logo-mark,
-  .header-mobile .header__heading-logo.mm-logo-mark {
-    max-width: min(100%, 200px) !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
