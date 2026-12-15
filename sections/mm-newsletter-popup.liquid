@@ -1,0 +1,296 @@
+{{ 'mm-newsletter-popup.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'mm-newsletter-popup.js' | asset_url }}" defer></script>
+
+{%- liquid
+  assign enabled = section.settings.enable_popup
+  assign delay_ms = section.settings.delay_seconds | default: 3 | times: 1000
+  assign dismiss_days = section.settings.dismiss_days | default: 14
+
+  assign eyebrow = section.settings.eyebrow
+  if eyebrow == blank
+    assign eyebrow = 'mm_newsletter_popup.eyebrow' | t
+  endif
+
+  assign title = section.settings.title
+  if title == blank
+    assign title = 'mm_newsletter_popup.title' | t
+  endif
+
+  assign text = section.settings.text
+  if text == blank
+    assign text = 'mm_newsletter_popup.text' | t
+  endif
+
+  assign benefit_1 = section.settings.benefit_1
+  if benefit_1 == blank
+    assign benefit_1 = 'mm_newsletter_popup.benefit_1' | t
+  endif
+
+  assign benefit_2 = section.settings.benefit_2
+  if benefit_2 == blank
+    assign benefit_2 = 'mm_newsletter_popup.benefit_2' | t
+  endif
+
+  assign benefit_3 = section.settings.benefit_3
+  if benefit_3 == blank
+    assign benefit_3 = 'mm_newsletter_popup.benefit_3' | t
+  endif
+
+  assign email_label = section.settings.email_label
+  if email_label == blank
+    assign email_label = 'mm_newsletter_popup.email_label' | t
+  endif
+
+  assign email_placeholder = section.settings.email_placeholder
+  if email_placeholder == blank
+    assign email_placeholder = 'mm_newsletter_popup.email_placeholder' | t
+  endif
+
+  assign submit_label = section.settings.submit_label
+  if submit_label == blank
+    assign submit_label = 'mm_newsletter_popup.submit' | t
+  endif
+
+  assign dismiss_label = section.settings.dismiss_label
+  if dismiss_label == blank
+    assign dismiss_label = 'mm_newsletter_popup.dismiss' | t
+  endif
+
+  assign note = section.settings.note
+  if note == blank
+    assign note = 'mm_newsletter_popup.note' | t
+  endif
+
+  assign success = section.settings.success
+  if success == blank
+    assign success = 'mm_newsletter_popup.success' | t
+  endif
+
+  assign form_id = 'mm-nl-form-' | append: section.id
+  assign dialog_id = 'mm-nl-dialog-' | append: section.id
+  assign title_id = 'mm-nl-title-' | append: section.id
+-%}
+
+{%- if enabled -%}
+  <div
+    class="mm-nl"
+    data-mm-nl
+    data-mm-nl-enabled="true"
+    data-mm-nl-delay="{{ delay_ms }}"
+    data-mm-nl-days="{{ dismiss_days }}"
+    data-mm-nl-key="mm-nl-dismissed-v1"
+    aria-hidden="true"
+  >
+    <button
+      type="button"
+      class="mm-nl__backdrop"
+      data-mm-nl-backdrop
+      data-mm-nl-close
+      aria-label="{{ 'mm_newsletter_popup.close' | t | escape }}"
+      tabindex="-1"
+    ></button>
+
+    <div
+      class="mm-nl__dialog"
+      id="{{ dialog_id }}"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="{{ title_id }}"
+      data-mm-nl-dialog
+    >
+      <button
+        type="button"
+        class="mm-nl__close"
+        data-mm-nl-close
+        aria-label="{{ 'mm_newsletter_popup.close' | t | escape }}"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="mm-nl__logo">
+        {% render 'mm-logo-mark', width: 220, alt: shop.name, class: 'mm-nl__logo-mark' %}
+      </div>
+
+      {%- if eyebrow != blank -%}
+        <p class="mm-nl__eyebrow">{{ eyebrow | escape }}</p>
+      {%- endif -%}
+
+      <h2 class="mm-nl__title" id="{{ title_id }}">{{ title | escape }}</h2>
+
+      {%- if text != blank -%}
+        <p class="mm-nl__text">{{ text | escape }}</p>
+      {%- endif -%}
+
+      {%- if benefit_1 != blank or benefit_2 != blank or benefit_3 != blank -%}
+        <ul class="mm-nl__list" role="list">
+          {%- if benefit_1 != blank -%}<li>{{ benefit_1 | escape }}</li>{%- endif -%}
+          {%- if benefit_2 != blank -%}<li>{{ benefit_2 | escape }}</li>{%- endif -%}
+          {%- if benefit_3 != blank -%}<li>{{ benefit_3 | escape }}</li>{%- endif -%}
+        </ul>
+      {%- endif -%}
+
+      {%- form 'customer', id: form_id, class: 'mm-nl__form' -%}
+        <input type="hidden" name="contact[tags]" value="newsletter,popup,mother-and-me">
+        <input type="hidden" name="contact[accepts_marketing]" value="true">
+
+        {%- if form.posted_successfully? -%}
+          <p class="mm-nl__success" role="status" data-mm-nl-success>{{ success | escape }}</p>
+          <script>
+            try {
+              localStorage.setItem(
+                'mm-nl-dismissed-v1',
+                JSON.stringify({ until: Date.now() + {{ dismiss_days | times: 86400000 }} })
+              );
+            } catch (e) {}
+            document.addEventListener('DOMContentLoaded', function () {
+              var root = document.querySelector('[data-mm-nl]');
+              if (!root) return;
+              root.classList.add('is-open');
+              root.setAttribute('aria-hidden', 'false');
+            });
+          </script>
+        {%- else -%}
+          {%- if form.errors -%}
+            <p class="mm-nl__error" role="alert">{{ form.errors | default_errors }}</p>
+          {%- endif -%}
+
+          <label class="mm-nl__label" for="mm-nl-email-{{ section.id }}">{{ email_label | escape }}</label>
+          <input
+            id="mm-nl-email-{{ section.id }}"
+            class="mm-nl__input"
+            type="email"
+            name="contact[email]"
+            value="{% if customer %}{{ customer.email }}{% endif %}"
+            placeholder="{{ email_placeholder | escape }}"
+            autocomplete="email"
+            inputmode="email"
+            required
+            data-mm-nl-input
+          >
+
+          <button
+            type="submit"
+            class="mm-nl__submit"
+            name="commit"
+            data-mm-nl-submit
+          >
+            {{ submit_label | escape }}
+          </button>
+
+          <button type="button" class="mm-nl__dismiss" data-mm-nl-close>
+            {{ dismiss_label | escape }}
+          </button>
+
+          {%- if note != blank -%}
+            <p class="mm-nl__note">{{ note | escape }}</p>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endform -%}
+    </div>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "MM Newsletter popup",
+  "tag": "section",
+  "class": "mm-newsletter-popup-section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_popup",
+      "label": "Enable popup",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "delay_seconds",
+      "label": "Delay before open (seconds)",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "type": "range",
+      "id": "dismiss_days",
+      "label": "Hide after dismiss (days)",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 14
+    },
+    {
+      "type": "header",
+      "content": "Copy (leave blank for Georgian theme defaults)"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Supporting text"
+    },
+    {
+      "type": "text",
+      "id": "benefit_1",
+      "label": "Benefit 1"
+    },
+    {
+      "type": "text",
+      "id": "benefit_2",
+      "label": "Benefit 2"
+    },
+    {
+      "type": "text",
+      "id": "benefit_3",
+      "label": "Benefit 3"
+    },
+    {
+      "type": "text",
+      "id": "email_label",
+      "label": "Email label"
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "Email placeholder"
+    },
+    {
+      "type": "text",
+      "id": "submit_label",
+      "label": "Submit button"
+    },
+    {
+      "type": "text",
+      "id": "dismiss_label",
+      "label": "Dismiss link"
+    },
+    {
+      "type": "text",
+      "id": "note",
+      "label": "Privacy note"
+    },
+    {
+      "type": "text",
+      "id": "success",
+      "label": "Success message"
+    }
+  ],
+  "presets": [
+    {
+      "name": "MM Newsletter popup"
+    }
+  ]
+}
+{% endschema %}
