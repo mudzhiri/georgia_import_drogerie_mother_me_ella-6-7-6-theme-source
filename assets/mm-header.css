@@ -882,12 +882,13 @@ html.mm-search-open {
     text-transform: none !important;
     color: #214d43 !important;
     background: transparent !important;
-    padding: 0 8px !important;
+    padding: 0 6px !important;
     min-height: 44px !important;
     margin: 0 !important;
     white-space: nowrap;
     border-radius: 0;
-    overflow-wrap: anywhere;
+    overflow: visible !important;
+    text-overflow: clip;
     transition:
       color var(--mm-header-motion, 200ms ease),
       opacity var(--mm-header-motion, 200ms ease);
@@ -896,6 +897,11 @@ html.mm-search-open {
   .header-nav-hamburger--style1 .main-menu .menu-lv-1 > a .text,
   .header-nav-hamburger--style1 .main-menu .mm-cat-item__row > a .text {
     position: relative;
+    display: inline !important;
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: clip;
+    white-space: nowrap;
     font-family: inherit !important;
     font-size: inherit !important;
     font-weight: inherit !important;
@@ -1594,10 +1600,11 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
   .header-nav-hamburger--style1 > .container > .mm-header-main-row {
     order: 1;
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    /* Nav needs room for long ka labels (e.g. ბიზნესისთვის); logo stays centered */
+    grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 0.75fr);
     grid-template-areas: "nav logo icons";
     align-items: center;
-    column-gap: 16px;
+    column-gap: 12px;
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -1608,17 +1615,14 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     margin: 0 !important;
   }
 
-  /* Keep motherher-like height; long Georgian labels stay one line */
-  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .main-menu {
-    overflow: hidden;
-  }
-
+  /* Do not clip Georgian nav labels (overflow:hidden cut ბიზნესისთვის) */
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .main-menu {
     grid-area: nav;
     justify-self: start;
     align-self: center;
     width: 100% !important;
     max-width: 100% !important;
+    overflow: visible !important;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo {
