@@ -12,7 +12,7 @@
   style="--mm-logo-mark-width: {{ mark_width }}px;"
   aria-hidden="true"
 >
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 180" focusable="false" class="mm-logo-mark__svg">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 180" focusable="false" aria-hidden="true" class="mm-logo-mark__svg">
     <text
       x="450"
       y="100"
@@ -26,4 +26,4 @@
     <line x1="300" y1="132" x2="600" y2="132" stroke="#F3D5C3" stroke-width="3" stroke-linecap="round"/>
   </svg>
 </span>
-<span class="visually-hidden">{{ mark_alt | escape }}</span>
+{%- comment -%}Accessible name comes from the parent link aria-label; avoid duplicate brand text in the a11y tree.{%- endcomment -%}
