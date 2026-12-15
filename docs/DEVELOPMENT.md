@@ -5,9 +5,15 @@ Theme-Root = Repository-Root (Shopify Online Store 2.0 / Ella).
 
 Vereinbarter Pfad:
 
-`feature/…` oder `fix/…` → **dev** → **live**
+`feature/…` oder `fix/…` → **dev** → (**nur auf ausdrückliche Anweisung**) **live**
 
 GitHub-Default-Branch: **`live`** (geschützt: kein Löschen, kein Force-Push).
+
+### Push-Regel (streng)
+
+- **Standard: nur nach `dev` pushen/mergen.**
+- **Nach `live` nur, wenn der Nutzer das ausdrücklich sagt** („push to live“, „auf live“, „release“).
+- „Push“ / „fertig“ / „merge“ allein = **nur `dev`**, nie automatisch auch `live`.
 
 ## Begriffe (nicht vermischen)
 
@@ -106,13 +112,16 @@ git checkout <hash> -- snippets/mm-logo-mark.liquid assets/mm-logo-mark.css
 4. `git push -u origin HEAD`
 5. PR nach **`dev`** (nur echte Tests ankreuzen)
 6. CI: Theme Check + Validate theme JSON
-7. Merge nach `dev`, dann bei Freigabe nach `live`
+7. Merge nach **`dev`** (Standard-Ende)
 8. Feature-Branch löschen
+9. **`live` nur nach ausdrücklicher Anweisung** des Nutzers
 
 ## Beispiel: Hotfix
 
 1. `git fetch origin && git checkout -b hotfix/cart-button origin/live`
-2. Nur Livefehler; detailliert committen; nach `live`, dann zurück nach `dev`
+2. Nur Livefehler; detailliert committen
+3. Nach **`live` nur wenn der Nutzer „live“ ausdrücklich verlangt**; sonst zuerst `dev`, Live-Freigabe separat
+4. Nach Live-Fix denselben Stand nach **`dev`** zurückführen
 
 ## CI (GitHub Actions)
 
