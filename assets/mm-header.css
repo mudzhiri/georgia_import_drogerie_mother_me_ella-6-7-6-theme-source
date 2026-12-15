@@ -1576,14 +1576,27 @@ html.mm-search-open {
     min-height: 44px;
   }
 
+  .header-mobile__item--menu,
+  .header-mobile__item--menu .header-mobile--icon,
+  .header-mobile__item--menu .item__mobile--hamburger {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
   .header-mobile .mobileMenu-toggle {
     width: 44px !important;
     height: 44px !important;
     min-width: 44px;
     min-height: 44px;
     display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    line-height: 0 !important;
   }
 }
 
@@ -2149,14 +2162,21 @@ html.mm-sticky-header-on .mm-lang__dropdown {
   outline-offset: 2px;
 }
 
-/* motherher hamburger — three lines, bottom shorter */
+/* motherher hamburger — three lines, bottom shorter; vertically centered in 44px hit area */
 .header-mobile .mobileMenu-toggle__Icon {
-  position: relative;
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: none !important;
+  margin: 0 !important;
   display: block;
   width: 22px;
   height: 14px;
   background: transparent !important;
   box-shadow: none !important;
+  flex-shrink: 0;
 }
 
 .header-mobile .mobileMenu-toggle__Icon::before,
