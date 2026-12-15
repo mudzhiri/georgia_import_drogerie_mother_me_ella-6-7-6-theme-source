@@ -1476,7 +1476,7 @@ html.mm-search-open {
   display: block;
 }
 
-/* Mobile: logo left | search + cart + menu right (motherher) */
+/* Mobile + tablet (≤1024): Logo left | search + cart + menu right */
 @media screen and (max-width: 1024px) {
   .header-mobile > .container {
     max-width: var(--mm-header-max) !important;
@@ -1486,25 +1486,31 @@ html.mm-search-open {
   .header-mobile__wrapper,
   .header-mobile--wrapper {
     display: flex !important;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: flex-start;
-    column-gap: 2px;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    column-gap: 4px;
+    row-gap: 0;
     min-height: var(--mm-header-main-min) !important;
     height: auto !important;
     box-sizing: border-box;
     background: #ffffff !important;
     border-bottom: 1px solid var(--mm-line, #dee5df);
-    padding-block: 4px;
+    padding-block: 6px;
   }
 
+  /* Logo takes remaining width; never centers over icons */
   .header-mobile__item--logo {
-    order: 1;
-    margin-right: auto;
-    justify-self: start;
+    order: 1 !important;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    margin-inline-end: 8px !important;
+    justify-content: flex-start !important;
     align-self: center;
     z-index: 1;
-    max-width: min(52vw, 180px);
     pointer-events: none;
     position: relative !important;
     left: auto !important;
@@ -1512,23 +1518,43 @@ html.mm-search-open {
     transform: none !important;
   }
 
-  .header-mobile__item--logo a {
+  .header-mobile__item--logo a,
+  .header-mobile__item--logo .header__heading-link,
+  .header-mobile__item--logo .header-mobile--icon {
     pointer-events: auto;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    max-width: 100%;
+  }
+
+  .header-mobile .mm-logo-mark,
+  .header-mobile .header__heading-logo.mm-logo-mark,
+  .header-mobile .mm-logo,
+  .header-mobile .header__heading-logo.mm-logo {
+    --mm-logo-mark-width: 150px;
+    width: var(--mm-logo-mark-width) !important;
+    max-width: min(var(--mm-logo-mark-width), calc(100vw - 168px)) !important;
+    height: auto !important;
+    margin-inline: 0 !important;
   }
 
   .header-mobile__item--search {
-    order: 2;
-    margin-inline-end: 0 !important;
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
     z-index: 2;
   }
 
   .header-mobile__item--cart {
-    order: 3;
+    order: 3 !important;
+    flex: 0 0 auto !important;
     z-index: 2;
   }
 
   .header-mobile__item--menu {
-    order: 4;
+    order: 4 !important;
+    flex: 0 0 auto !important;
     z-index: 2;
   }
 
@@ -1539,12 +1565,15 @@ html.mm-search-open {
 
   .header-mobile__item--cart .header-mobile--icon,
   .header-mobile__item--menu .header-mobile--icon,
-  .header-mobile__item--search .header__iconItem {
+  .header-mobile__item--search .header__iconItem,
+  .header-mobile__item--search .header__search {
     display: flex !important;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .header-mobile .mobileMenu-toggle {
@@ -1555,6 +1584,40 @@ html.mm-search-open {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
+  }
+}
+
+/* Phone: slightly tighter logo */
+@media screen and (max-width: 749px) {
+  .header-mobile .mm-logo-mark,
+  .header-mobile .header__heading-logo.mm-logo-mark,
+  .header-mobile .mm-logo,
+  .header-mobile .header__heading-logo.mm-logo {
+    --mm-logo-mark-width: 132px;
+    max-width: min(132px, calc(100vw - 160px)) !important;
+  }
+
+  .header-mobile__wrapper,
+  .header-mobile--wrapper {
+    column-gap: 2px;
+    padding-block: 4px;
+  }
+}
+
+/* Tablet: roomier logo, same icon cluster */
+@media screen and (min-width: 750px) and (max-width: 1024px) {
+  .header-mobile .mm-logo-mark,
+  .header-mobile .header__heading-logo.mm-logo-mark,
+  .header-mobile .mm-logo,
+  .header-mobile .header__heading-logo.mm-logo {
+    --mm-logo-mark-width: 168px;
+    max-width: min(168px, calc(100vw - 180px)) !important;
+  }
+
+  .header-mobile__wrapper,
+  .header-mobile--wrapper {
+    column-gap: 6px;
+    padding-block: 8px;
   }
 }
 
