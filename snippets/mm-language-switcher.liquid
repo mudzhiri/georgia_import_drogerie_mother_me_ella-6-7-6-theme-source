@@ -1,7 +1,8 @@
 {%- comment -%}
   MOTHER & ME language switcher (header / drawer / footer).
-  Temporarily disabled: storefront is Georgian-only. EN/RU locale files stay in the theme.
-  Re-enable via theme setting mm_enable_language_switcher when multi-language is offered again.
+  Georgian-only theme: locale files are ka.default.* only. Switcher stays off
+  (settings.mm_enable_language_switcher + available_languages count).
+  Re-add en/ru locale files before enabling multi-language again.
   Accepts: id_suffix {String} unique form/button ids (desktop|mobile|drawer|footer)
 {%- endcomment -%}
 
@@ -19,7 +20,7 @@
 
   assign mm_lang_count = 0
   for language in available
-    if language.iso_code == 'ka' or language.iso_code == 'en' or language.iso_code == 'ru'
+    if language.iso_code == 'ka'
       assign mm_lang_count = mm_lang_count | plus: 1
     endif
   endfor
@@ -96,7 +97,7 @@
         data-mm-lang-dropdown
       >
         {%- for language in available -%}
-          {%- if language.iso_code == 'ka' or language.iso_code == 'en' or language.iso_code == 'ru' -%}
+          {%- if language.iso_code == 'ka' -%}
             {%- liquid
               assign option_label = language.endonym_name | default: language.name
               case language.iso_code
