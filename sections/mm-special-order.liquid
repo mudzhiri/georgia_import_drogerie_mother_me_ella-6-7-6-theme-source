@@ -128,11 +128,21 @@
               </div>
             {%- else -%}
               {%- comment -%}
-                Meaningful process visual (not a fake form mockup):
-                Germany → Georgia route + iconic how-it-works steps.
+                Soft lifestyle decoration (botanical still life) + DE→GE route.
+                Not a wireframe/UI mock — brand atmosphere for the special-order CTA.
               {%- endcomment -%}
-              <div class="mm-special-order__story">
-                <p class="mm-special-order__route" aria-label="{{ 'mm_home.special_order.route_label' | t | escape }}">
+              <div class="mm-special-order__media mm-special-order__media--deco">
+                <img
+                  class="mm-special-order__image mm-special-order__image--deco"
+                  src="{{ 'mm-special-order-deco.jpg' | asset_url }}"
+                  alt="{{ image_alt | escape }}"
+                  width="1152"
+                  height="864"
+                  loading="lazy"
+                  decoding="async"
+                >
+                <div class="mm-special-order__deco-glow" aria-hidden="true"></div>
+                <p class="mm-special-order__route mm-special-order__route--on-media" aria-label="{{ 'mm_home.special_order.route_label' | t | escape }}">
                   <span class="mm-special-order__route-end">{{ 'mm_home.special_order.route_from' | t }}</span>
                   <span class="mm-special-order__route-line" aria-hidden="true"></span>
                   <span class="mm-special-order__route-end mm-special-order__route-end--to">{{ 'mm_home.special_order.route_to' | t }}</span>
@@ -259,7 +269,7 @@
       "type": "image_picker",
       "id": "image",
       "label": "Image (optional)",
-      "info": "Optional photo. Leave empty to show Germany→Georgia route + iconic how-it-works steps."
+      "info": "Optional photo. Leave empty to use the soft lifestyle decoration (botanical still life) with Germany→Georgia route."
     },
     {
       "type": "text",
