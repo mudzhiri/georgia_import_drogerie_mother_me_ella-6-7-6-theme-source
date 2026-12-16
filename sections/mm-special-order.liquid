@@ -128,23 +128,39 @@
               {%- else -%}
                 <div class="mm-special-order__illustration" role="img" aria-label="{{ image_alt | escape }}">
                   <svg class="mm-special-order__svg" viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-                    <rect width="480" height="360" rx="24" fill="#f7f3ec"/>
-                    <rect x="36" y="48" width="408" height="264" rx="20" fill="#e8f0ea"/>
-                    <ellipse cx="240" cy="268" rx="148" ry="28" fill="#d8e4dc"/>
-                    <rect x="148" y="132" width="184" height="112" rx="14" fill="#214d43"/>
-                    <rect x="164" y="148" width="152" height="16" rx="8" fill="#f3d5c3"/>
-                    <rect x="176" y="176" width="128" height="10" rx="5" fill="#c5d4c8" opacity="0.85"/>
-                    <rect x="176" y="196" width="96" height="10" rx="5" fill="#c5d4c8" opacity="0.65"/>
-                    <path d="M148 188h184v12H148z" fill="#173b33" opacity="0.35"/>
-                    <circle cx="120" cy="118" r="34" fill="#faf8f4" stroke="#c5d4c8" stroke-width="3"/>
-                    <path d="M108 118h24M120 106v24" stroke="#214d43" stroke-width="3" stroke-linecap="round"/>
-                    <rect x="322" y="108" width="54" height="70" rx="10" fill="#faf8f4" stroke="#c5d4c8" stroke-width="3"/>
-                    <path d="M336 128h26M336 144h18" stroke="#214d43" stroke-width="3" stroke-linecap="round"/>
-                    <path d="M92 230c28-34 68-52 108-52s80 18 108 52" fill="none" stroke="#f3d5c3" stroke-width="6" stroke-linecap="round"/>
-                    <circle cx="92" cy="230" r="8" fill="#214d43"/>
-                    <circle cx="308" cy="230" r="8" fill="#214d43"/>
-                    <text x="100" y="92" fill="#214d43" font-family="system-ui,sans-serif" font-size="13" font-weight="600">DE</text>
-                    <text x="286" y="92" fill="#214d43" font-family="system-ui,sans-serif" font-size="13" font-weight="600">GE</text>
+                    <defs>
+                      <linearGradient id="mm-so-bg-{{ section.id }}" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#faf8f4"/>
+                        <stop offset="100%" stop-color="#e8f0ea"/>
+                      </linearGradient>
+                      <linearGradient id="mm-so-route-{{ section.id }}" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#214d43"/>
+                        <stop offset="100%" stop-color="#f3d5c3"/>
+                      </linearGradient>
+                    </defs>
+                    <rect width="480" height="360" rx="20" fill="url(#mm-so-bg-{{ section.id }})"/>
+                    <rect x="28" y="28" width="424" height="304" rx="16" fill="#ffffff" fill-opacity="0.55" stroke="#c5d4c8" stroke-width="1"/>
+                    {%- comment -%} Quiet route Germany → Georgia {%- endcomment -%}
+                    <path
+                      d="M96 210 C160 118, 250 118, 320 168 C360 196, 390 220, 404 236"
+                      fill="none"
+                      stroke="url(#mm-so-route-{{ section.id }})"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-dasharray="2 10"
+                    />
+                    <circle cx="96" cy="210" r="7" fill="#214d43"/>
+                    <circle cx="96" cy="210" r="14" fill="none" stroke="#214d43" stroke-opacity="0.22" stroke-width="1.5"/>
+                    <circle cx="404" cy="236" r="7" fill="#f3d5c3" stroke="#214d43" stroke-width="1.5"/>
+                    <circle cx="404" cy="236" r="14" fill="none" stroke="#f3d5c3" stroke-opacity="0.7" stroke-width="1.5"/>
+                    {%- comment -%} Request card — calm editorial panel {%- endcomment -%}
+                    <rect x="132" y="92" width="216" height="148" rx="14" fill="#ffffff" stroke="#c5d4c8" stroke-width="1.25"/>
+                    <rect x="152" y="114" width="88" height="8" rx="4" fill="#f3d5c3"/>
+                    <rect x="152" y="136" width="176" height="10" rx="5" fill="#214d43" fill-opacity="0.88"/>
+                    <rect x="152" y="158" width="148" height="7" rx="3.5" fill="#c5d4c8"/>
+                    <rect x="152" y="174" width="160" height="7" rx="3.5" fill="#c5d4c8" fill-opacity="0.75"/>
+                    <rect x="152" y="190" width="120" height="7" rx="3.5" fill="#c5d4c8" fill-opacity="0.55"/>
+                    <rect x="152" y="214" width="72" height="12" rx="6" fill="#214d43"/>
                   </svg>
                 </div>
               {%- endif -%}
@@ -257,7 +273,7 @@
       "type": "text",
       "id": "image_alt",
       "label": "Image alt text",
-      "default": "ილუსტრაცია: შეკვეთა გერმანიიდან საქართველოში"
+      "default": "შეკვეთის მოთხოვნა გერმანიიდან საქართველოში"
     }
   ],
   "presets": [

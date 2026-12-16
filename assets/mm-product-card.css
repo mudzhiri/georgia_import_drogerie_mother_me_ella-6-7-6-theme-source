@@ -196,18 +196,41 @@
   display: none;
 }
 
+/* In wishlist: clear filled state (button + solid heart) so customers see it stuck */
+.mm-card-wishlist.wishlist-added {
+  background: var(--mm-card-green);
+  border-color: var(--mm-card-green);
+  color: #faf8f4;
+  box-shadow: 0 1px 6px rgba(33, 77, 67, 0.18);
+}
+
+.mm-card-wishlist.wishlist-added:hover,
+.mm-card-wishlist.wishlist-added:focus-visible {
+  background: #173b33;
+  border-color: #173b33;
+  color: #faf8f4;
+}
+
 .mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--outline {
   display: none;
 }
 
 .mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled {
   display: flex;
-  color: var(--mm-card-green);
+  color: #faf8f4;
+}
+
+.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled .icon-wishlist,
+.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled svg {
+  fill: currentColor !important;
+  stroke: transparent !important;
+  color: #faf8f4;
 }
 
 .mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled .icon-wishlist path,
 .mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled svg path {
-  fill: currentColor;
+  fill: currentColor !important;
+  stroke: none !important;
 }
 
 .mm-card-share.is-copied {

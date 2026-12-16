@@ -134,10 +134,11 @@ html.mm-sticky-header-on {
 
 /* Logo — editor width via --logo_width / --width-logo-mb; keep SVG colors */
 .header-navigation .header-logo {
-  justify-content: center !important;
+  justify-content: flex-start !important;
   max-width: var(--logo_width, 180px);
   flex: 0 0 auto;
   z-index: 2;
+  overflow: visible;
 }
 
 .header-navigation .header-logo .header__heading-logo.mm-logo,
@@ -251,11 +252,11 @@ html.mm-sticky-header-on {
     width: max-content !important;
     max-width: var(--logo_width, 180px) !important;
     min-width: 0 !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
   }
 
   .header-nav-hamburger .header-logo .header__heading-link {
-    margin-inline: auto;
+    margin-inline: 0;
   }
 
   .header-nav-hamburger .header-icons,
@@ -841,11 +842,12 @@ html.mm-search-open {
     flex-wrap: nowrap !important;
     justify-content: flex-start !important;
     align-items: center !important;
-    gap: 0 !important;
-    column-gap: 0 !important;
+    gap: 0 4px !important;
+    column-gap: 4px !important;
     margin: 0 !important;
     padding: 0 !important;
     min-height: 0;
+    max-width: 100%;
     overflow: visible !important;
   }
 
@@ -1676,11 +1678,11 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
   .header-nav-hamburger--style1 > .container > .mm-header-main-row {
     order: 1;
     display: grid !important;
-    /* Nav needs room for long ka labels (e.g. ბიზნესისთვის); logo stays centered */
-    grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 0.75fr);
-    grid-template-areas: "nav logo icons";
+    /* Brand left → nav → icons. Centered logo collided with long Georgian labels. */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "logo nav icons";
     align-items: center;
-    column-gap: 12px;
+    column-gap: 20px;
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -1691,22 +1693,43 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     margin: 0 !important;
   }
 
-  /* Do not clip Georgian nav labels (overflow:hidden cut ბიზნესისთვის) */
+  /* Nav owns the middle track only — never paint under logo */
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .main-menu {
     grid-area: nav;
-    justify-self: start;
+    justify-self: stretch;
     align-self: center;
     width: 100% !important;
     max-width: 100% !important;
     overflow: visible !important;
+    min-width: 0;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo {
     grid-area: logo;
-    justify-self: center;
+    justify-self: start;
     align-self: center;
     flex: 0 0 auto !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+    max-width: 210px !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    z-index: 2;
+    position: relative;
+    background: #ffffff;
+  }
+
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark,
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo,
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .header__heading-logo {
+    width: 210px !important;
+    max-width: 210px !important;
+    overflow: visible !important;
+  }
+
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark__svg {
+    overflow: visible !important;
+    max-width: 100%;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-icons {
@@ -1715,6 +1738,11 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     align-self: center;
     margin-left: 0;
     flex: 0 0 auto !important;
+    min-width: 0;
+    max-width: none !important;
+    width: max-content !important;
+    z-index: 2;
+    position: relative;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .mm-header-search-slot {
@@ -1760,16 +1788,34 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     pointer-events: none;
   }
 
-  /* Soft compact while pinned — logo size stays stable (no abrupt shrink/crop) */
+  /* Soft compact while pinned — keep logo inside its track (no B2B overlap) */
   html.mm-sticky-header-on .section-header-navigation .header-logo .header__heading-logo,
   html.mm-sticky-header-on .section-header-navigation .header-logo .mm-logo,
   html.mm-sticky-header-on .mm-header-main-row.is-pinned .header__heading-logo,
   html.mm-sticky-header-on .mm-header-main-row.is-pinned .mm-logo {
-    width: var(--logo_width, 180px) !important;
-    max-width: var(--logo_width, 180px) !important;
+    width: min(160px, var(--logo_width, 160px)) !important;
+    max-width: 160px !important;
     height: auto !important;
     animation: none !important;
     transition: none !important;
+  }
+
+  /* Mid desktop: protect B2B chip + icons from logo */
+  @media screen and (max-width: 1280px) {
+    .header-nav-hamburger--style1 > .container > .mm-header-main-row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 140px) minmax(260px, 1.2fr);
+      column-gap: 12px;
+    }
+
+    .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo {
+      max-width: 140px !important;
+    }
+
+    .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark,
+    .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo,
+    .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .header__heading-logo {
+      max-width: 140px !important;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -2072,10 +2118,13 @@ html.mm-sticky-header-on .mm-lang__dropdown {
 @media screen and (min-width: 1025px) {
   .mm-header__business-link {
     display: inline-flex;
+    flex-shrink: 0;
     min-height: 44px;
     padding: 8px 14px;
     border: 1px solid #dee5df;
     border-radius: 8px;
+    position: relative;
+    z-index: 2;
     transition:
       color var(--mm-header-motion, 200ms ease),
       border-color var(--mm-header-motion, 200ms ease),
