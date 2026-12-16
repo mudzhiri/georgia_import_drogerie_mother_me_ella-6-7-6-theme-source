@@ -286,6 +286,12 @@
                   assign chip_label = 'sections.collection_template.out_of_stock' | t
                 endif
               endif
+            -%}
+            {%- unless chip_param contains 'availability' -%}
+              {%- capture chip_label -%}{% render 'mm-filters-value-label', raw_label: value.label %}{%- endcapture -%}
+              {%- assign chip_label = chip_label | strip -%}
+            {%- endunless -%}
+            {%- liquid
               assign chip_href = value.url_to_remove
               if sort_for_clear != blank
                 unless chip_href contains 'sort_by='

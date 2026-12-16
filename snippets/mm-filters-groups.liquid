@@ -135,7 +135,9 @@
                 {%- if value.count == 0 and value.active == false -%}
                   {%- continue -%}
                 {%- endif -%}
-                <li data-mm-filter-option data-mm-filter-label="{{ value.label | downcase | escape }}">
+                {%- capture mm_value_label -%}{% render 'mm-filters-value-label', raw_label: value.label %}{%- endcapture -%}
+                {%- assign mm_value_label = mm_value_label | strip -%}
+                <li data-mm-filter-option data-mm-filter-label="{{ mm_value_label | downcase | escape }} {{ value.label | downcase | escape }}">
                   <label class="mm-filters__option">
                     <input
                       type="checkbox"
@@ -144,7 +146,7 @@
                       {% if value.active %}checked{% endif %}
                     >
                     <span class="mm-filters__option-text">
-                      <span class="mm-filters__option-name">{{ value.label | escape }}</span>
+                      <span class="mm-filters__option-name">{{ mm_value_label | escape }}</span>
                       {%- if value.count -%}
                         <span class="mm-filters__option-count" aria-hidden="true">{{ value.count }}</span>
                       {%- endif -%}
