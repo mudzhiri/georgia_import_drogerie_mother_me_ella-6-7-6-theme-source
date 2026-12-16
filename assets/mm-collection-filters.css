@@ -1279,32 +1279,6 @@ body.template-search .sidebar--layout {
   overflow-wrap: anywhere;
 }
 
-.mm-filters__admin-note {
-  margin: 0 0 12px;
-  padding: 12px 14px;
-  border: 1px dashed #c5d2cb;
-  border-radius: 10px;
-  background: #faf8f4;
-  color: #214d43;
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.mm-filters__admin-note-title {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.mm-filters__admin-note ul {
-  margin: 0;
-  padding-left: 1.2em;
-}
-
-.mm-filters__admin-note code {
-  font-size: 12px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .mm-filters__category-link {
     transition: none;

@@ -72,20 +72,6 @@
     assign has_filters = true
   endif
 
-  assign mm_has_vendor_filter = false
-  assign mm_has_type_filter = false
-  assign mm_has_age_filter = false
-  for filter in filter_list
-    assign mm_fp = filter.param_name | downcase
-    if mm_fp contains 'vendor'
-      assign mm_has_vendor_filter = true
-    elsif mm_fp contains 'product_type' or mm_fp contains 'product-type'
-      assign mm_has_type_filter = true
-    elsif mm_fp contains 'age'
-      assign mm_has_age_filter = true
-    endif
-  endfor
-
   assign mm_category_menu = section.settings.category_menu
   assign mm_show_category_nav = true
   if is_search
@@ -205,19 +191,6 @@
         </form>
       </div>
     </div>
-
-    {%- if request.design_mode -%}
-      <div class="mm-filters__admin-note" role="note">
-        <p class="mm-filters__admin-note-title">MOTHER &amp; ME — Filter setup</p>
-        <ul>
-          <li>Brand filter (Vendor): {% if mm_has_vendor_filter %}active{% else %}<strong>missing</strong> — enable in Search &amp; Discovery → Filters → Vendor / Brand{% endif %}</li>
-          <li>Product type filter: {% if mm_has_type_filter %}active{% else %}<strong>missing</strong> — enable Product type in Search &amp; Discovery{% endif %}</li>
-          <li>Age filter: {% if mm_has_age_filter %}active{% else %}not ready — create metafield <code>custom.age_recommendation</code>, curate products, then enable in S&amp;D{% endif %}</li>
-          <li>Price filter: available when Search &amp; Discovery exposes it</li>
-          <li>Category navigation uses real collection links (not a fake in-page filter)</li>
-        </ul>
-      </div>
-    {%- endif -%}
 
     <div class="mm-filters__toolbar">
       <p class="mm-filters__count mm-filters__count--desktop" role="status" data-mm-filters-count-desktop>
