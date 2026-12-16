@@ -1,7 +1,7 @@
 {% comment %}
   PDP trust notes under buy button.
-  Shipping: Tbilisi 6 ₾ only (not Georgia-wide). Payment: bank transfer.
-  Links go to existing Shopify policies / contact — no invented rates or methods.
+  Physical: Tbilisi 6 ₾. Gift cards: email delivery only.
+  Payment: bank transfer. Links go to existing policies / contact.
 {% endcomment %}
 {{ 'mm-product-shipping-note.css' | asset_url | stylesheet_tag }}
 
@@ -17,22 +17,37 @@
   if contact_page == empty
     assign contact_page = pages['კონტაქტი']
   endif
+  assign mm_is_gift_card = false
+  if product != blank and product.gift_card
+    assign mm_is_gift_card = true
+  endif
 -%}
 
 <ul class="mm-pdp-trust" data-mm-pdp-trust role="list">
   <li class="mm-pdp-trust__item">
     <span class="mm-pdp-trust__icon" aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" focusable="false">
-        <path d="M3 7.5h11.5v9H8.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M14.5 10.5H19l2 3v3h-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="7" cy="17.5" r="1.75" stroke="currentColor" stroke-width="1.5"/>
-        <circle cx="17.25" cy="17.5" r="1.75" stroke="currentColor" stroke-width="1.5"/>
-      </svg>
+      {%- if mm_is_gift_card -%}
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" focusable="false">
+          <rect x="3.5" y="6" width="17" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M4 7.5 12 13l8-5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      {%- else -%}
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" focusable="false">
+          <path d="M3 7.5h11.5v9H8.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.5 10.5H19l2 3v3h-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="7" cy="17.5" r="1.75" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="17.25" cy="17.5" r="1.75" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      {%- endif -%}
     </span>
     <span class="mm-pdp-trust__text">
-      {{ 'mm_shipping.tbilisi_rate' | t }}
-      {%- if shipping_policy != blank and shipping_policy.url != blank -%}
-        <a class="mm-pdp-trust__link" href="{{ shipping_policy.url }}">{{ 'products.product.info_accordion.shipping_link' | t }}</a>
+      {%- if mm_is_gift_card -%}
+        {{ 'products.product.trust.gift_card_email' | t }}
+      {%- else -%}
+        {{ 'mm_shipping.tbilisi_rate' | t }}
+        {%- if shipping_policy != blank and shipping_policy.url != blank -%}
+          <a class="mm-pdp-trust__link" href="{{ shipping_policy.url }}">{{ 'products.product.info_accordion.shipping_link' | t }}</a>
+        {%- endif -%}
       {%- endif -%}
     </span>
   </li>
