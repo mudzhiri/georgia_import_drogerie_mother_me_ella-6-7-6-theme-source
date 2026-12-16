@@ -24,6 +24,8 @@
     elsif filter_param contains 'age' or filter.label == 'Age' or filter.label == 'ასაკი' or filter.label contains 'ასაკ'
       assign is_age = true
       assign filter_label = 'sections.collection_template.filter_age' | t
+    elsif filter.label == 'Produkt-Badges' or filter.label == 'Product badges' or filter.label == 'Product Badges' or filter_param contains 'badge'
+      assign filter_label = 'sections.collection_template.filter_badges' | t
     endif
 
     assign show_filter_group = false

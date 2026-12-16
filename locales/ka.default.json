@@ -711,7 +711,16 @@
         "created-ascending": "ძველი ახალამდე",
         "created-descending": "ახალი ძველამდე",
         "relevance": "რელევანტურობა"
-      }
+      },
+      "filter_category": "კატეგორია",
+      "filter_category_hint": "გადადი კატეგორიის გვერდზე.",
+      "filter_brand": "ბრენდი",
+      "filter_product_type": "პროდუქტის ტიპი",
+      "filter_age": "ასაკი",
+      "filter_all_products": "ყველა პროდუქტი",
+      "filter_apply": "გამოყენება",
+      "filter_search_brand": "ბრენდის ძებნა",
+      "filter_badges": "პროდუქტის ნიშნები"
     },
     "collection_list_template": {
       "product_count": "{{ count }} პროდუქტი"
