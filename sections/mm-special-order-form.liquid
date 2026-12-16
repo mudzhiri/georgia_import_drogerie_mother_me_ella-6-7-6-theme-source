@@ -62,12 +62,10 @@
   assign form_id = 'mm-special-order-form-' | append: section.id
   assign name_id = 'mm-so-name-' | append: section.id
   assign email_id = 'mm-so-email-' | append: section.id
-  assign link_id = 'mm-so-link-' | append: section.id
-  assign product_id = 'mm-so-product-' | append: section.id
-  assign qty_id = 'mm-so-qty-' | append: section.id
   assign phone_id = 'mm-so-phone-' | append: section.id
   assign message_id = 'mm-so-message-' | append: section.id
   assign product_group_error_id = 'mm-so-product-group-error-' | append: section.id
+  assign products_id = 'mm-so-products-' | append: section.id
 -%}
 
 <section
@@ -94,6 +92,7 @@
     </header>
 
     <div class="mm-so-form__card">
+      {%- capture mm_so_product_title_tpl -%}{{ 'mm_pages.special_order.fields.product_n' | t: n: '__N__' }}{%- endcapture -%}
       {%- form 'contact', id: form_id, class: 'mm-so-form__form', data-mm-so-form: '' -%}
         {%- if form.posted_successfully? -%}
           <div class="mm-so-form__alert mm-so-form__alert--success" role="status" tabindex="-1" data-mm-so-success>
@@ -181,66 +180,163 @@
             {%- endif -%}
           </div>
 
-          <fieldset class="mm-so-form__fieldset" data-mm-so-product-group>
-            <legend class="mm-so-form__legend">
-              {{ 'mm_pages.special_order.fields.product_either' | t }}
-              <span class="mm-so-form__required" aria-hidden="true">*</span>
-              <span class="visually-hidden">{{ 'mm_pages.special_order.fields.required' | t }}</span>
-            </legend>
-            <p class="mm-so-form__hint">{{ 'mm_pages.special_order.fields.product_either_hint' | t }}</p>
-
-            <div class="mm-so-form__field">
-              <label class="mm-so-form__label" for="{{ link_id }}">
-                {{ 'mm_pages.special_order.fields.product_link' | t }}
-              </label>
-              <input
-                id="{{ link_id }}"
-                class="mm-so-form__input"
-                type="url"
-                name="contact[product_link]"
-                inputmode="url"
-                placeholder="https://"
-                autocomplete="url"
-                data-mm-so-product-link
-                value="{% if form.product_link %}{{ form.product_link | escape }}{% endif %}"
-                aria-describedby="{{ product_group_error_id }}"
-              >
+          <div
+            class="mm-so-form__products-block"
+            data-mm-so-product-group
+            data-mm-so-max-products="8"
+            data-mm-so-product-title-tpl="{{ mm_so_product_title_tpl | escape }}"
+          >
+            <div class="mm-so-form__products-intro">
+              <p class="mm-so-form__legend" id="{{ products_id }}-legend">
+                {{ 'mm_pages.special_order.fields.products' | t }}
+                <span class="mm-so-form__required" aria-hidden="true">*</span>
+                <span class="visually-hidden">{{ 'mm_pages.special_order.fields.required' | t }}</span>
+              </p>
+              <p class="mm-so-form__hint">{{ 'mm_pages.special_order.fields.products_hint' | t }}</p>
             </div>
 
-            <div class="mm-so-form__or" aria-hidden="true">
-              {{ 'mm_pages.special_order.fields.or' | t }}
-            </div>
-
-            <div class="mm-so-form__field">
-              <label class="mm-so-form__label" for="{{ product_id }}">
-                {{ 'mm_pages.special_order.fields.product_name' | t }}
-              </label>
-              <input
-                id="{{ product_id }}"
-                class="mm-so-form__input"
-                type="text"
-                name="contact[product_name]"
-                data-mm-so-product-name
-                value="{% if form.product_name %}{{ form.product_name | escape }}{% endif %}"
-                aria-describedby="{{ product_group_error_id }}"
-              >
-            </div>
-          </fieldset>
-
-          <div class="mm-so-form__field">
-            <label class="mm-so-form__label" for="{{ qty_id }}">
-              {{ 'mm_pages.special_order.fields.quantity' | t }}
-              <span class="mm-so-form__optional">{{ 'mm_pages.special_order.fields.optional' | t }}</span>
-            </label>
-            <input
-              id="{{ qty_id }}"
-              class="mm-so-form__input"
-              type="text"
-              name="contact[quantity]"
-              inputmode="numeric"
-              data-mm-so-quantity
-              value="{% if form.quantity %}{{ form.quantity | escape }}{% endif %}"
+            <div
+              class="mm-so-form__products"
+              id="{{ products_id }}"
+              data-mm-so-products
+              role="list"
+              aria-labelledby="{{ products_id }}-legend"
             >
+              <div class="mm-so-form__product" data-mm-so-product-row role="listitem">
+                <div class="mm-so-form__product-head">
+                  <p class="mm-so-form__product-title" data-mm-so-product-title>
+                    {{ 'mm_pages.special_order.fields.product_n' | t: n: 1 }}
+                  </p>
+                  <button
+                    type="button"
+                    class="mm-so-form__product-remove"
+                    data-mm-so-remove
+                    hidden
+                  >
+                    {{ 'mm_pages.special_order.fields.remove_product' | t }}
+                  </button>
+                </div>
+
+                <div class="mm-so-form__field">
+                  <label class="mm-so-form__label">
+                    {{ 'mm_pages.special_order.fields.product_link' | t }}
+                    <input
+                      class="mm-so-form__input"
+                      type="url"
+                      name="contact[product_link]"
+                      inputmode="url"
+                      placeholder="https://"
+                      autocomplete="url"
+                      data-mm-so-product-link
+                      value="{% if form.product_link %}{{ form.product_link | escape }}{% endif %}"
+                      aria-describedby="{{ product_group_error_id }}"
+                    >
+                  </label>
+                </div>
+
+                <div class="mm-so-form__or" aria-hidden="true">
+                  {{ 'mm_pages.special_order.fields.or' | t }}
+                </div>
+
+                <div class="mm-so-form__field">
+                  <label class="mm-so-form__label">
+                    {{ 'mm_pages.special_order.fields.product_name' | t }}
+                    <input
+                      class="mm-so-form__input"
+                      type="text"
+                      name="contact[product_name]"
+                      data-mm-so-product-name
+                      value="{% if form.product_name %}{{ form.product_name | escape }}{% endif %}"
+                      aria-describedby="{{ product_group_error_id }}"
+                    >
+                  </label>
+                </div>
+
+                <div class="mm-so-form__field">
+                  <label class="mm-so-form__label">
+                    {{ 'mm_pages.special_order.fields.quantity' | t }}
+                    <span class="mm-so-form__optional">{{ 'mm_pages.special_order.fields.optional' | t }}</span>
+                    <input
+                      class="mm-so-form__input"
+                      type="text"
+                      name="contact[quantity]"
+                      inputmode="numeric"
+                      data-mm-so-quantity
+                      value="{% if form.quantity %}{{ form.quantity | escape }}{% endif %}"
+                    >
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="mm-so-form__add"
+              data-mm-so-add
+            >
+              {{ 'mm_pages.special_order.fields.add_product' | t }}
+            </button>
+
+            <template data-mm-so-product-template>
+              <div class="mm-so-form__product" data-mm-so-product-row role="listitem">
+                <div class="mm-so-form__product-head">
+                  <p class="mm-so-form__product-title" data-mm-so-product-title>
+                    {{ 'mm_pages.special_order.fields.product_n' | t: n: 2 }}
+                  </p>
+                  <button
+                    type="button"
+                    class="mm-so-form__product-remove"
+                    data-mm-so-remove
+                  >
+                    {{ 'mm_pages.special_order.fields.remove_product' | t }}
+                  </button>
+                </div>
+
+                <div class="mm-so-form__field">
+                  <label class="mm-so-form__label">
+                    {{ 'mm_pages.special_order.fields.product_link' | t }}
+                    <input
+                      class="mm-so-form__input"
+                      type="url"
+                      inputmode="url"
+                      placeholder="https://"
+                      autocomplete="url"
+                      data-mm-so-product-link
+                      aria-describedby="{{ product_group_error_id }}"
+                    >
+                  </label>
+                </div>
+
+                <div class="mm-so-form__or" aria-hidden="true">
+                  {{ 'mm_pages.special_order.fields.or' | t }}
+                </div>
+
+                <div class="mm-so-form__field">
+                  <label class="mm-so-form__label">
+                    {{ 'mm_pages.special_order.fields.product_name' | t }}
+                    <input
+                      class="mm-so-form__input"
+                      type="text"
+                      data-mm-so-product-name
+                      aria-describedby="{{ product_group_error_id }}"
+                    >
+                  </label>
+                </div>
+
+                <div class="mm-so-form__field">
+                  <label class="mm-so-form__label">
+                    {{ 'mm_pages.special_order.fields.quantity' | t }}
+                    <span class="mm-so-form__optional">{{ 'mm_pages.special_order.fields.optional' | t }}</span>
+                    <input
+                      class="mm-so-form__input"
+                      type="text"
+                      inputmode="numeric"
+                      data-mm-so-quantity
+                    >
+                  </label>
+                </div>
+              </div>
+            </template>
           </div>
 
           <div class="mm-so-form__field">
@@ -300,7 +396,7 @@
   "settings": [
     {
       "type": "paragraph",
-      "content": "Product request form via Shopify contact form (email to shop). No account or payment required. Product link OR product name must be provided."
+      "content": "Product request form via Shopify contact form (email to shop). No account or payment required. Customers can add multiple products (link OR name per row). Compiled into contact body email."
     },
     {
       "type": "text",
@@ -318,7 +414,7 @@
       "type": "textarea",
       "id": "intro",
       "label": "Intro",
-      "default": "გამოგვიგზავნე პროდუქტის ბმული ან დასახელება. ჩვენ შევამოწმებთ ხელმისაწვდომობას და შეგატყობინებთ ფასსა და მიწოდების სავარაუდო ვადას."
+      "default": "გამოგვიგზავნე ერთი ან რამდენიმე პროდუქტის ბმული ან დასახელება. ჩვენ შევამოწმებთ ხელმისაწვდომობას და შეგატყობინებთ ფასსა და მიწოდების სავარაუდო ვადას."
     },
     {
       "type": "textarea",
