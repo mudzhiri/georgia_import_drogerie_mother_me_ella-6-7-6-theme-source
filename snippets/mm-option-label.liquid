@@ -1,0 +1,13 @@
+{%- comment -%}
+  Display label for a product option name (Admin catalog is often EN/DE).
+  Usage: {% render 'mm-option-label', mm_option_name: option.name %}
+{%- endcomment -%}
+{%- liquid
+  assign mm_src = mm_option_name | strip
+  assign mm_key = mm_src | downcase
+  assign mm_out = mm_src
+  if mm_key == 'denomination'
+    assign mm_out = 'products.product.options.denomination' | t
+  endif
+  echo mm_out
+-%}

@@ -436,6 +436,19 @@
         "free_shipping": "მიწოდება თბილისში: 6 ₾.",
         "order_pickup": "ონლაინ შეკვეთა ან თვითგატანა",
         "bank_transfer": "გადახდა საბანკო გადარიცხვით"
+      },
+      "product_total": "პროდუქტის ჯამი",
+      "gift_card_title": "სასაჩუქრე ბარათი",
+      "facts": {
+        "size": "ზომა",
+        "type": "ტიპი",
+        "age": "ასაკი"
+      },
+      "options": {
+        "denomination": "ნომინალი"
+      },
+      "types": {
+        "gift_card": "სასაჩუქრე ბარათი"
       }
     },
     "modal": {

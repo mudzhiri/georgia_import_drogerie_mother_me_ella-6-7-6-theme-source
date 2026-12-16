@@ -24,6 +24,12 @@
       endif
     endif
   endif
+
+  # Gift card catalog title is often DE/EN — show Georgian storefront label
+  assign mm_title_down = mm_title | downcase
+  if product.gift_card or mm_title_down == 'geschenkgutschein' or mm_title_down == 'gift card'
+    assign mm_title = 'products.product.gift_card_title' | t
+  endif
 -%}
 {%- comment -%}
   Full-width H1 only. Share is rendered after the buy area as a secondary action.
