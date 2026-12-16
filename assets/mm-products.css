@@ -353,7 +353,15 @@
 
 .mm-products__view-all-arrow {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   transition: transform 180ms ease-out;
+}
+
+.mm-products__view-all-arrow svg {
+  width: 26px;
+  height: 26px;
 }
 
 .mm-products__view-all:hover .mm-products__view-all-arrow,

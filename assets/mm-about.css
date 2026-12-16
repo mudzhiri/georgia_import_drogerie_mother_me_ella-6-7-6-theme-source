@@ -175,7 +175,15 @@ a.mm-about__trust-chip:focus-visible {
 
 .mm-about__link-arrow {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   transition: transform 180ms ease-out;
+}
+
+.mm-about__link-arrow svg {
+  width: 24px;
+  height: 24px;
 }
 
 .mm-about__link:hover .mm-about__link-arrow,
