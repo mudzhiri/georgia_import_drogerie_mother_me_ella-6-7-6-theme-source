@@ -658,10 +658,12 @@ html.mm-search-open {
   color: var(--mm-primary, #214d43) !important;
 }
 
-/* Account + cart — outline icons only */
+/* Account + wishlist + cart — outline icons only */
 .header__icon--account,
+.header__icon--wishlist,
 .header__icon--cart,
 .header-mobile .header__icon--account,
+.header-mobile .header__icon--wishlist,
 .header-mobile .header__icon--cart {
   --i-color: #214d43;
   color: #214d43 !important;
@@ -685,8 +687,10 @@ html.mm-search-open {
 }
 
 .header__icon--account svg,
+.header__icon--wishlist svg,
 .header__icon--cart svg,
 .header-mobile .header__icon--account svg,
+.header-mobile .header__icon--wishlist svg,
 .header-mobile .header__icon--cart svg {
   width: 24px !important;
   height: 24px !important;
@@ -700,12 +704,16 @@ html.mm-search-open {
 }
 
 .header__icon--account:hover,
+.header__icon--wishlist:hover,
 .header__icon--cart:hover,
 .header__icon--account:focus-visible,
+.header__icon--wishlist:focus-visible,
 .header__icon--cart:focus-visible,
 .header-mobile .header__icon--account:hover,
+.header-mobile .header__icon--wishlist:hover,
 .header-mobile .header__icon--cart:hover,
 .header-mobile .header__icon--account:focus-visible,
+.header-mobile .header__icon--wishlist:focus-visible,
 .header-mobile .header__icon--cart:focus-visible {
   color: #214d43 !important;
   background: rgba(33, 77, 67, 0.06) !important;
@@ -713,8 +721,10 @@ html.mm-search-open {
 }
 
 .header__icon--account:focus-visible,
+.header__icon--wishlist:focus-visible,
 .header__icon--cart:focus-visible,
 .header-mobile .header__icon--account:focus-visible,
+.header-mobile .header__icon--wishlist:focus-visible,
 .header-mobile .header__icon--cart:focus-visible {
   outline: 2px solid #214d43 !important;
   outline-offset: 2px;
@@ -1749,12 +1759,7 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     display: none !important;
   }
 
-  /* Icon-led right cluster like motherher (search / account / cart) */
-  .header-nav-hamburger .header-icons .header__iconItem.header__wishlist,
-  .header-nav-hamburger .header-icons .header__icon--wishlist,
-  .header-nav-hamburger .header-icons .wishlist {
-    display: none !important;
-  }
+  /* Desktop right cluster: search / account / wishlist / cart (wishlist was hidden) */
 
   .mm-header-main-row.is-pinned {
     position: fixed !important;
@@ -2180,6 +2185,7 @@ html.mm-sticky-header-on .mm-lang__dropdown {
 
 .header-nav-hamburger .header__icon--search,
 .header-nav-hamburger .header__icon--account,
+.header-nav-hamburger .header__icon--wishlist,
 .header-nav-hamburger .header__icon--cart {
   width: 44px !important;
   height: 44px !important;
@@ -2196,9 +2202,11 @@ html.mm-sticky-header-on .mm-lang__dropdown {
 
 .header-nav-hamburger .header__icon--search:hover,
 .header-nav-hamburger .header__icon--account:hover,
+.header-nav-hamburger .header__icon--wishlist:hover,
 .header-nav-hamburger .header__icon--cart:hover,
 .header-nav-hamburger .header__icon--search:focus-visible,
 .header-nav-hamburger .header__icon--account:focus-visible,
+.header-nav-hamburger .header__icon--wishlist:focus-visible,
 .header-nav-hamburger .header__icon--cart:focus-visible {
   background: rgba(33, 77, 67, 0.06) !important;
   outline: none;
@@ -2206,6 +2214,7 @@ html.mm-sticky-header-on .mm-lang__dropdown {
 
 .header-nav-hamburger .header__icon--search:focus-visible,
 .header-nav-hamburger .header__icon--account:focus-visible,
+.header-nav-hamburger .header__icon--wishlist:focus-visible,
 .header-nav-hamburger .header__icon--cart:focus-visible {
   outline: 2px solid #214d43 !important;
   outline-offset: 2px;
