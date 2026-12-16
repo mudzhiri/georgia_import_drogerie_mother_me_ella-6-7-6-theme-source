@@ -19,7 +19,7 @@
                         -%}
                         <fieldset class="js product-form__input mobile{% if is_swatch %} product-form__swatch{% endif %} clearfix" data-product-attribute="set-rectangle" data-option-index="{{ forloop.index0 }}">
                             <legend class="form__label">
-                                {{ option.name | append: ':' }}
+                                {% render 'mm-option-label', mm_option_name: option.name %}:
                                 <span data-header-option>
                                     {{ option.selected_value }}
                                 </span>
@@ -118,7 +118,7 @@
                     {%- for option in product.options_with_values -%}
                         <div class="product-form__input mobile product-form__input--dropdown" data-product-attribute="set-select" data-option-index="{{ forloop.index0 }}">
                             <label class="form__label" for="option-{{ forloop.index0 }}">
-                                {{ option.name | append: ':' }}
+                                {% render 'mm-option-label', mm_option_name: option.name %}:
                                 <span data-header-option>
                                     {{ option.selected_value }}
                                 </span>
