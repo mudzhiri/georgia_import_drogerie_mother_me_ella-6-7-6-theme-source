@@ -112,7 +112,7 @@
             {%- endif -%}
           </div>
 
-          <div class="mm-special-order__visual{% unless has_image %} mm-special-order__visual--steps-only{% endunless %}" data-mm-reveal-item>
+          <div class="mm-special-order__visual{% unless has_image %} mm-special-order__visual--story{% endunless %}" data-mm-reveal-item>
             {%- if has_image -%}
               <div class="mm-special-order__media">
                 {{
@@ -126,23 +126,53 @@
                     alt: image_alt
                 }}
               </div>
+            {%- else -%}
+              {%- comment -%}
+                Meaningful process visual (not a fake form mockup):
+                Germany → Georgia route + iconic how-it-works steps.
+              {%- endcomment -%}
+              <div class="mm-special-order__story">
+                <p class="mm-special-order__route" aria-label="{{ 'mm_home.special_order.route_label' | t | escape }}">
+                  <span class="mm-special-order__route-end">{{ 'mm_home.special_order.route_from' | t }}</span>
+                  <span class="mm-special-order__route-line" aria-hidden="true"></span>
+                  <span class="mm-special-order__route-end mm-special-order__route-end--to">{{ 'mm_home.special_order.route_to' | t }}</span>
+                </p>
+              </div>
             {%- endif -%}
 
-            <ol class="mm-special-order__steps" aria-label="{{ 'mm_home.special_order.process_label' | t | escape }}">
+            <ol class="mm-special-order__steps{% unless has_image %} mm-special-order__steps--iconic{% endunless %}" aria-label="{{ 'mm_home.special_order.process_label' | t | escape }}">
               {%- if step_1 != blank -%}
                 <li class="mm-special-order__step" data-mm-reveal-item>
+                  <span class="mm-special-order__step-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" focusable="false">
+                      <path d="M10 14a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 5.93" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                      <path d="M14 10a5 5 0 0 0-7.07 0L4.81 12.12a5 5 0 0 0 7.07 7.07L13 18.07" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                    </svg>
+                  </span>
                   <span class="mm-special-order__step-num" aria-hidden="true">1</span>
                   <span class="mm-special-order__step-text">{{ step_1 | escape }}</span>
                 </li>
               {%- endif -%}
               {%- if step_2 != blank -%}
                 <li class="mm-special-order__step" data-mm-reveal-item>
+                  <span class="mm-special-order__step-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" focusable="false">
+                      <rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.75"/>
+                      <path d="M4 8.5 12 13.5 20 8.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                   <span class="mm-special-order__step-num" aria-hidden="true">2</span>
                   <span class="mm-special-order__step-text">{{ step_2 | escape }}</span>
                 </li>
               {%- endif -%}
               {%- if step_3 != blank -%}
                 <li class="mm-special-order__step" data-mm-reveal-item>
+                  <span class="mm-special-order__step-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" focusable="false">
+                      <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.75"/>
+                      <path d="M8.2 12.2 10.8 14.8 15.8 9.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                   <span class="mm-special-order__step-num" aria-hidden="true">3</span>
                   <span class="mm-special-order__step-text">{{ step_3 | escape }}</span>
                 </li>
@@ -229,7 +259,7 @@
       "type": "image_picker",
       "id": "image",
       "label": "Image (optional)",
-      "info": "Optional. Leave empty to show only the process steps (no decorative placeholder)."
+      "info": "Optional photo. Leave empty to show Germany→Georgia route + iconic how-it-works steps."
     },
     {
       "type": "text",
