@@ -658,10 +658,12 @@ html.mm-search-open {
   color: var(--mm-primary, #214d43) !important;
 }
 
-/* Account + cart — outline icons only */
+/* Account + wishlist + cart — outline icons only */
 .header__icon--account,
+.header__icon--wishlist,
 .header__icon--cart,
 .header-mobile .header__icon--account,
+.header-mobile .header__icon--wishlist,
 .header-mobile .header__icon--cart {
   --i-color: #214d43;
   color: #214d43 !important;
@@ -685,8 +687,10 @@ html.mm-search-open {
 }
 
 .header__icon--account svg,
+.header__icon--wishlist svg,
 .header__icon--cart svg,
 .header-mobile .header__icon--account svg,
+.header-mobile .header__icon--wishlist svg,
 .header-mobile .header__icon--cart svg {
   width: 24px !important;
   height: 24px !important;
@@ -700,12 +704,16 @@ html.mm-search-open {
 }
 
 .header__icon--account:hover,
+.header__icon--wishlist:hover,
 .header__icon--cart:hover,
 .header__icon--account:focus-visible,
+.header__icon--wishlist:focus-visible,
 .header__icon--cart:focus-visible,
 .header-mobile .header__icon--account:hover,
+.header-mobile .header__icon--wishlist:hover,
 .header-mobile .header__icon--cart:hover,
 .header-mobile .header__icon--account:focus-visible,
+.header-mobile .header__icon--wishlist:focus-visible,
 .header-mobile .header__icon--cart:focus-visible {
   color: #214d43 !important;
   background: rgba(33, 77, 67, 0.06) !important;
@@ -713,8 +721,10 @@ html.mm-search-open {
 }
 
 .header__icon--account:focus-visible,
+.header__icon--wishlist:focus-visible,
 .header__icon--cart:focus-visible,
 .header-mobile .header__icon--account:focus-visible,
+.header-mobile .header__icon--wishlist:focus-visible,
 .header-mobile .header__icon--cart:focus-visible {
   outline: 2px solid #214d43 !important;
   outline-offset: 2px;
@@ -808,7 +818,7 @@ html.mm-search-open {
     border: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: visible !important;
+    overflow: hidden !important;
     box-shadow: none !important;
     justify-self: start;
   }
@@ -822,7 +832,7 @@ html.mm-search-open {
     display: flex !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    overflow: visible !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
   }
 
@@ -834,7 +844,7 @@ html.mm-search-open {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    overflow: visible !important;
+    overflow: hidden !important;
   }
 
   .header-nav-hamburger--style1 .main-menu .list-menu--inline {
@@ -842,13 +852,13 @@ html.mm-search-open {
     flex-wrap: nowrap !important;
     justify-content: flex-start !important;
     align-items: center !important;
-    gap: 0 4px !important;
-    column-gap: 4px !important;
+    gap: 0 2px !important;
+    column-gap: 2px !important;
     margin: 0 !important;
     padding: 0 !important;
     min-height: 0;
     max-width: 100%;
-    overflow: visible !important;
+    overflow: hidden !important;
   }
 
   .header-nav-hamburger--style1 .main-menu .menu-lv-1 {
@@ -862,7 +872,7 @@ html.mm-search-open {
   .header-nav-hamburger--style1 .main-menu {
     --mm-nav-font: var(--mm-font-sans, "Noto Sans Georgian", "Noto Sans", system-ui, sans-serif);
     /* Explicit px: Ella html{font-size:62.5%} → 1rem≈10px; rem here was ~9.4px */
-    --mm-nav-size: 13px;
+    --mm-nav-size: 12.5px;
     --mm-nav-weight: 500;
     --mm-nav-line: 1.3;
     --mm-nav-tracking: 0;
@@ -875,7 +885,7 @@ html.mm-search-open {
     position: relative;
     display: inline-flex !important;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     font-family: var(--mm-nav-font) !important;
     font-size: var(--mm-nav-size) !important;
     line-height: var(--mm-nav-line) !important;
@@ -884,7 +894,7 @@ html.mm-search-open {
     text-transform: none !important;
     color: #214d43 !important;
     background: transparent !important;
-    padding: 0 6px !important;
+    padding: 0 4px !important;
     min-height: 44px !important;
     margin: 0 !important;
     white-space: nowrap;
@@ -1678,11 +1688,11 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
   .header-nav-hamburger--style1 > .container > .mm-header-main-row {
     order: 1;
     display: grid !important;
-    /* Brand left → nav → icons. Centered logo collided with long Georgian labels. */
+    /* Brand left → nav → icons. Nav track must clip; icons stay opaque. */
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "logo nav icons";
     align-items: center;
-    column-gap: 20px;
+    column-gap: 12px;
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -1693,14 +1703,14 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     margin: 0 !important;
   }
 
-  /* Nav owns the middle track only — never paint under logo */
+  /* Nav owns the middle track only — clip so labels never slide under icons */
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .main-menu {
     grid-area: nav;
     justify-self: stretch;
     align-self: center;
     width: 100% !important;
     max-width: 100% !important;
-    overflow: visible !important;
+    overflow: hidden !important;
     min-width: 0;
   }
 
@@ -1711,7 +1721,7 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     flex: 0 0 auto !important;
     justify-content: flex-start !important;
     width: auto !important;
-    max-width: 210px !important;
+    max-width: 180px !important;
     min-width: 0 !important;
     overflow: visible !important;
     z-index: 2;
@@ -1722,8 +1732,8 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .header__heading-logo {
-    width: 210px !important;
-    max-width: 210px !important;
+    width: 180px !important;
+    max-width: 180px !important;
     overflow: visible !important;
   }
 
@@ -1738,23 +1748,22 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     align-self: center;
     margin-left: 0;
     flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
     min-width: 0;
     max-width: none !important;
     width: max-content !important;
-    z-index: 2;
+    z-index: 3;
     position: relative;
+    background: #ffffff;
+    padding-inline-start: 8px;
+    box-shadow: -16px 0 16px 8px #ffffff;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .mm-header-search-slot {
     display: none !important;
   }
 
-  /* Icon-led right cluster like motherher (search / account / cart) */
-  .header-nav-hamburger .header-icons .header__iconItem.header__wishlist,
-  .header-nav-hamburger .header-icons .header__icon--wishlist,
-  .header-nav-hamburger .header-icons .wishlist {
-    display: none !important;
-  }
+  /* Desktop right cluster: search / account / wishlist / cart (wishlist was hidden) */
 
   .mm-header-main-row.is-pinned {
     position: fixed !important;
@@ -2119,12 +2128,13 @@ html.mm-sticky-header-on .mm-lang__dropdown {
   .mm-header__business-link {
     display: inline-flex;
     flex-shrink: 0;
-    min-height: 44px;
-    padding: 8px 14px;
+    min-height: 40px;
+    padding: 6px 10px;
     border: 1px solid #dee5df;
     border-radius: 8px;
     position: relative;
     z-index: 2;
+    background: #ffffff;
     transition:
       color var(--mm-header-motion, 200ms ease),
       border-color var(--mm-header-motion, 200ms ease),
@@ -2137,12 +2147,26 @@ html.mm-sticky-header-on .mm-lang__dropdown {
     border-color: #214d43;
   }
 
-  /* Full ka label — no 12px/ellipsis shrink */
   .mm-header__business-link-text {
-    font-size: 15px;
+    font-size: 13px;
     max-width: none;
     overflow: visible;
     text-overflow: clip;
+  }
+}
+
+/* Mid desktop: drop B2B chip from header (still in drawer/footer) so nav + icons fit */
+@media screen and (min-width: 1025px) and (max-width: 1180px) {
+  .header-nav-hamburger .mm-header__business-link {
+    display: none !important;
+  }
+
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo,
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark,
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo,
+  .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .header__heading-logo {
+    max-width: 160px !important;
+    width: 160px !important;
   }
 }
 
@@ -2180,6 +2204,7 @@ html.mm-sticky-header-on .mm-lang__dropdown {
 
 .header-nav-hamburger .header__icon--search,
 .header-nav-hamburger .header__icon--account,
+.header-nav-hamburger .header__icon--wishlist,
 .header-nav-hamburger .header__icon--cart {
   width: 44px !important;
   height: 44px !important;
@@ -2196,9 +2221,11 @@ html.mm-sticky-header-on .mm-lang__dropdown {
 
 .header-nav-hamburger .header__icon--search:hover,
 .header-nav-hamburger .header__icon--account:hover,
+.header-nav-hamburger .header__icon--wishlist:hover,
 .header-nav-hamburger .header__icon--cart:hover,
 .header-nav-hamburger .header__icon--search:focus-visible,
 .header-nav-hamburger .header__icon--account:focus-visible,
+.header-nav-hamburger .header__icon--wishlist:focus-visible,
 .header-nav-hamburger .header__icon--cart:focus-visible {
   background: rgba(33, 77, 67, 0.06) !important;
   outline: none;
@@ -2206,6 +2233,7 @@ html.mm-sticky-header-on .mm-lang__dropdown {
 
 .header-nav-hamburger .header__icon--search:focus-visible,
 .header-nav-hamburger .header__icon--account:focus-visible,
+.header-nav-hamburger .header__icon--wishlist:focus-visible,
 .header-nav-hamburger .header__icon--cart:focus-visible {
   outline: 2px solid #214d43 !important;
   outline-offset: 2px;

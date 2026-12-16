@@ -27,7 +27,16 @@
                     <a class="link breadcrumb__collection" href="{{ collection.url }}">{{ collection.title | escape }}</a>
                 {%- endif -%}
                 <span class="separate" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" focusable="false"><path d="M 7.75 1.34375 L 6.25 2.65625 L 14.65625 12 L 6.25 21.34375 L 7.75 22.65625 L 16.75 12.65625 L 17.34375 12 L 16.75 11.34375 Z"></path></svg></span>
-                <span class="breadcrumb__current" aria-current="page">{{ product.title | escape }}</span>
+                <span class="breadcrumb__current" aria-current="page">
+                  {%- liquid
+                    assign mm_bc_title = product.title
+                    assign mm_bc_down = mm_bc_title | downcase
+                    if product.gift_card or mm_bc_down == 'geschenkgutschein' or mm_bc_down == 'gift card'
+                      assign mm_bc_title = 'products.product.gift_card_title' | t
+                    endif
+                  -%}
+                  {{ mm_bc_title | escape }}
+                </span>
             {%- elsif template contains 'collection' and collection.handle -%}
                 {%- if current_tags -%}
                     <span class="separate" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M 7.75 1.34375 L 6.25 2.65625 L 14.65625 12 L 6.25 21.34375 L 7.75 22.65625 L 16.75 12.65625 L 17.34375 12 L 16.75 11.34375 Z"></path></svg></span>

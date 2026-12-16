@@ -212,12 +212,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   background: rgba(33, 77, 67, 0.08);
   color: var(--mm-lc-ink);
   transition: transform var(--mm-lc-duration) var(--mm-lc-ease);
+}
+
+.mm-list-collections__arrow svg {
+  width: 26px;
+  height: 26px;
 }
 
 .mm-list-collections__card--featured .mm-list-collections__arrow {

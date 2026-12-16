@@ -160,22 +160,12 @@
     endif
   endif
 
+  # Never show store street address in the public footer (pickup details live on contact/cart).
   assign has_address = false
-  if shop.address != blank
-    if shop.address.address1 != blank or shop.address.city != blank or shop.address.company != blank
-      assign address_blob = shop.address.company | append: ' ' | append: shop.address.address1 | append: ' ' | append: shop.address.address2 | append: ' ' | append: shop.address.city | append: ' ' | append: shop.address.zip | append: ' ' | append: shop.address.country
-      assign address_down = address_blob | downcase
-      if address_down contains 'san francisco' or address_down contains 'market street' or address_down contains 'divamus' or address_down contains "ella's garden" or address_down contains 'ellas garden' or address_down contains 'city name'
-        assign has_address = false
-      else
-        assign has_address = true
-      endif
-    endif
-  endif
 
   assign has_contact = false
   if show_contact
-    if contact_email != blank or contact_phone != blank or has_address
+    if contact_email != blank or contact_phone != blank
       assign has_contact = true
     endif
   endif
@@ -326,17 +316,6 @@
                 <a class="mm-footer__contact-link" href="tel:{{ contact_phone | replace: ' ', '' | escape }}">
                   {{ contact_phone | escape }}
                 </a>
-              </li>
-            {%- endif -%}
-            {%- if has_address -%}
-              <li>
-                <span class="mm-footer__contact-text">
-                  {%- if shop.address.company != blank -%}{{ shop.address.company | escape }}{%- if shop.address.address1 != blank or shop.address.city != blank -%}, {% endif %}{%- endif -%}
-                  {%- if shop.address.address1 != blank -%}{{ shop.address.address1 | escape }}{%- endif -%}
-                  {%- if shop.address.address2 != blank -%}, {{ shop.address.address2 | escape }}{%- endif -%}
-                  {%- if shop.address.city != blank -%}{%- if shop.address.address1 != blank or shop.address.address2 != blank -%}, {% endif %}{{ shop.address.city | escape }}{%- endif -%}
-                  {%- if shop.address.country != blank -%}, {{ shop.address.country | escape }}{%- endif -%}
-                </span>
               </li>
             {%- endif -%}
           </ul>
@@ -632,7 +611,7 @@
       "id": "show_contact",
       "label": "Show shop contact details",
       "default": true,
-      "info": "Shows the public contact email below, plus phone and address from Store details when available. Nothing is invented."
+      "info": "Shows the public contact email below, plus phone from Store details when available. Street address is never shown in the footer."
     },
     {
       "type": "text",

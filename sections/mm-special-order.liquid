@@ -112,9 +112,9 @@
             {%- endif -%}
           </div>
 
-          <div class="mm-special-order__visual" data-mm-reveal-item>
-            <div class="mm-special-order__media{% unless has_image %} mm-special-order__media--illustration{% endunless %}">
-              {%- if has_image -%}
+          <div class="mm-special-order__visual{% unless has_image %} mm-special-order__visual--story{% endunless %}" data-mm-reveal-item>
+            {%- if has_image -%}
+              <div class="mm-special-order__media">
                 {{
                   section.settings.image
                   | image_url: width: 1200
@@ -125,62 +125,64 @@
                     sizes: '(min-width: 900px) 480px, 100vw',
                     alt: image_alt
                 }}
-              {%- else -%}
-                <div class="mm-special-order__illustration" role="img" aria-label="{{ image_alt | escape }}">
-                  <svg class="mm-special-order__svg" viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-                    <defs>
-                      <linearGradient id="mm-so-bg-{{ section.id }}" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#faf8f4"/>
-                        <stop offset="100%" stop-color="#e8f0ea"/>
-                      </linearGradient>
-                      <linearGradient id="mm-so-route-{{ section.id }}" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#214d43"/>
-                        <stop offset="100%" stop-color="#f3d5c3"/>
-                      </linearGradient>
-                    </defs>
-                    <rect width="480" height="360" rx="20" fill="url(#mm-so-bg-{{ section.id }})"/>
-                    <rect x="28" y="28" width="424" height="304" rx="16" fill="#ffffff" fill-opacity="0.55" stroke="#c5d4c8" stroke-width="1"/>
-                    {%- comment -%} Quiet route Germany → Georgia {%- endcomment -%}
-                    <path
-                      d="M96 210 C160 118, 250 118, 320 168 C360 196, 390 220, 404 236"
-                      fill="none"
-                      stroke="url(#mm-so-route-{{ section.id }})"
-                      stroke-width="2.5"
-                      stroke-linecap="round"
-                      stroke-dasharray="2 10"
-                    />
-                    <circle cx="96" cy="210" r="7" fill="#214d43"/>
-                    <circle cx="96" cy="210" r="14" fill="none" stroke="#214d43" stroke-opacity="0.22" stroke-width="1.5"/>
-                    <circle cx="404" cy="236" r="7" fill="#f3d5c3" stroke="#214d43" stroke-width="1.5"/>
-                    <circle cx="404" cy="236" r="14" fill="none" stroke="#f3d5c3" stroke-opacity="0.7" stroke-width="1.5"/>
-                    {%- comment -%} Request card — calm editorial panel {%- endcomment -%}
-                    <rect x="132" y="92" width="216" height="148" rx="14" fill="#ffffff" stroke="#c5d4c8" stroke-width="1.25"/>
-                    <rect x="152" y="114" width="88" height="8" rx="4" fill="#f3d5c3"/>
-                    <rect x="152" y="136" width="176" height="10" rx="5" fill="#214d43" fill-opacity="0.88"/>
-                    <rect x="152" y="158" width="148" height="7" rx="3.5" fill="#c5d4c8"/>
-                    <rect x="152" y="174" width="160" height="7" rx="3.5" fill="#c5d4c8" fill-opacity="0.75"/>
-                    <rect x="152" y="190" width="120" height="7" rx="3.5" fill="#c5d4c8" fill-opacity="0.55"/>
-                    <rect x="152" y="214" width="72" height="12" rx="6" fill="#214d43"/>
-                  </svg>
-                </div>
-              {%- endif -%}
-            </div>
+              </div>
+            {%- else -%}
+              {%- comment -%}
+                Soft lifestyle decoration (botanical still life) + DE→GE route.
+                Not a wireframe/UI mock — brand atmosphere for the special-order CTA.
+              {%- endcomment -%}
+              <div class="mm-special-order__media mm-special-order__media--deco">
+                <img
+                  class="mm-special-order__image mm-special-order__image--deco"
+                  src="{{ 'mm-special-order-deco.jpg' | asset_url }}"
+                  alt="{{ image_alt | escape }}"
+                  width="1152"
+                  height="864"
+                  loading="lazy"
+                  decoding="async"
+                >
+                <div class="mm-special-order__deco-glow" aria-hidden="true"></div>
+                <p class="mm-special-order__route mm-special-order__route--on-media" aria-label="{{ 'mm_home.special_order.route_label' | t | escape }}">
+                  <span class="mm-special-order__route-end">{{ 'mm_home.special_order.route_from' | t }}</span>
+                  <span class="mm-special-order__route-line" aria-hidden="true"></span>
+                  <span class="mm-special-order__route-end mm-special-order__route-end--to">{{ 'mm_home.special_order.route_to' | t }}</span>
+                </p>
+              </div>
+            {%- endif -%}
 
-            <ol class="mm-special-order__steps" aria-label="{{ 'mm_home.special_order.process_label' | t | escape }}">
+            <ol class="mm-special-order__steps{% unless has_image %} mm-special-order__steps--iconic{% endunless %}" aria-label="{{ 'mm_home.special_order.process_label' | t | escape }}">
               {%- if step_1 != blank -%}
                 <li class="mm-special-order__step" data-mm-reveal-item>
+                  <span class="mm-special-order__step-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" focusable="false">
+                      <path d="M10 14a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 5.93" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                      <path d="M14 10a5 5 0 0 0-7.07 0L4.81 12.12a5 5 0 0 0 7.07 7.07L13 18.07" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                    </svg>
+                  </span>
                   <span class="mm-special-order__step-num" aria-hidden="true">1</span>
                   <span class="mm-special-order__step-text">{{ step_1 | escape }}</span>
                 </li>
               {%- endif -%}
               {%- if step_2 != blank -%}
                 <li class="mm-special-order__step" data-mm-reveal-item>
+                  <span class="mm-special-order__step-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" focusable="false">
+                      <rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.75"/>
+                      <path d="M4 8.5 12 13.5 20 8.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                   <span class="mm-special-order__step-num" aria-hidden="true">2</span>
                   <span class="mm-special-order__step-text">{{ step_2 | escape }}</span>
                 </li>
               {%- endif -%}
               {%- if step_3 != blank -%}
                 <li class="mm-special-order__step" data-mm-reveal-item>
+                  <span class="mm-special-order__step-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" focusable="false">
+                      <circle cx="12" cy="12" r="8.25" stroke="currentColor" stroke-width="1.75"/>
+                      <path d="M8.2 12.2 10.8 14.8 15.8 9.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
                   <span class="mm-special-order__step-num" aria-hidden="true">3</span>
                   <span class="mm-special-order__step-text">{{ step_3 | escape }}</span>
                 </li>
@@ -267,7 +269,7 @@
       "type": "image_picker",
       "id": "image",
       "label": "Image (optional)",
-      "info": "Leave empty to use the built-in illustration. Do not upload brand logos or fake store photos."
+      "info": "Optional photo. Leave empty to use the soft lifestyle decoration (botanical still life) with Germany→Georgia route."
     },
     {
       "type": "text",

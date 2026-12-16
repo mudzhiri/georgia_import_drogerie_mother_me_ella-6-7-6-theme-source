@@ -183,14 +183,14 @@
 }
 
 .mm-categories__tile--compact .mm-categories__arrow {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin-top: 4px;
 }
 
 .mm-categories__tile--compact .mm-categories__arrow-icon {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -291,8 +291,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin-top: 6px;
   border-radius: 999px;
   background: rgba(33, 77, 67, 0.08);
@@ -303,8 +303,8 @@
 .mm-categories__arrow svg,
 .mm-categories__arrow-icon {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
