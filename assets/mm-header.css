@@ -134,12 +134,11 @@ html.mm-sticky-header-on {
 
 /* Logo — editor width via --logo_width / --width-logo-mb; keep SVG colors */
 .header-navigation .header-logo {
-  justify-content: center !important;
+  justify-content: flex-start !important;
   max-width: var(--logo_width, 180px);
   flex: 0 0 auto;
-  /* Stay under icon/B2B cluster if columns get tight */
-  z-index: 1;
-  overflow: hidden;
+  z-index: 2;
+  overflow: visible;
 }
 
 .header-navigation .header-logo .header__heading-logo.mm-logo,
@@ -253,11 +252,11 @@ html.mm-sticky-header-on {
     width: max-content !important;
     max-width: var(--logo_width, 180px) !important;
     min-width: 0 !important;
-    justify-content: center !important;
+    justify-content: flex-start !important;
   }
 
   .header-nav-hamburger .header-logo .header__heading-link {
-    margin-inline: auto;
+    margin-inline: 0;
   }
 
   .header-nav-hamburger .header-icons,
@@ -843,11 +842,12 @@ html.mm-search-open {
     flex-wrap: nowrap !important;
     justify-content: flex-start !important;
     align-items: center !important;
-    gap: 0 !important;
-    column-gap: 0 !important;
+    gap: 0 4px !important;
+    column-gap: 4px !important;
     margin: 0 !important;
     padding: 0 !important;
     min-height: 0;
+    max-width: 100%;
     overflow: visible !important;
   }
 
@@ -1678,11 +1678,11 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
   .header-nav-hamburger--style1 > .container > .mm-header-main-row {
     order: 1;
     display: grid !important;
-    /* Icons/B2B need a real min track so centered logo cannot cover ბიზნესისთვის */
-    grid-template-columns: minmax(0, 1fr) minmax(0, 160px) minmax(280px, 1.15fr);
-    grid-template-areas: "nav logo icons";
+    /* Brand left → nav → icons. Centered logo collided with long Georgian labels. */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "logo nav icons";
     align-items: center;
-    column-gap: 16px;
+    column-gap: 20px;
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -1693,10 +1693,10 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     margin: 0 !important;
   }
 
-  /* Do not clip Georgian nav labels (overflow:hidden cut ბიზნესისთვის) */
+  /* Nav owns the middle track only — never paint under logo */
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .main-menu {
     grid-area: nav;
-    justify-self: start;
+    justify-self: stretch;
     align-self: center;
     width: 100% !important;
     max-width: 100% !important;
@@ -1706,26 +1706,29 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo {
     grid-area: logo;
-    justify-self: center;
+    justify-self: start;
     align-self: center;
     flex: 0 0 auto !important;
-    justify-content: center !important;
-    width: 100% !important;
-    max-width: 160px !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+    max-width: 210px !important;
     min-width: 0 !important;
-    overflow: hidden !important;
-    z-index: 1;
+    overflow: visible !important;
+    z-index: 2;
+    position: relative;
+    background: #ffffff;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .header__heading-logo {
-    width: 100% !important;
-    max-width: 160px !important;
+    width: 210px !important;
+    max-width: 210px !important;
+    overflow: visible !important;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark__svg {
-    overflow: hidden;
+    overflow: visible !important;
     max-width: 100%;
   }
 
@@ -1736,7 +1739,8 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     margin-left: 0;
     flex: 0 0 auto !important;
     min-width: 0;
-    max-width: 100% !important;
+    max-width: none !important;
+    width: max-content !important;
     z-index: 2;
     position: relative;
   }
