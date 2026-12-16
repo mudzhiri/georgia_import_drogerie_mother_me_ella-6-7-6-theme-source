@@ -159,9 +159,13 @@
 .mm-special-order__media {
   overflow: hidden;
   border-radius: var(--mm-radius-card, 16px);
-  border: 1px solid var(--mm-so-sage-deep);
-  background: var(--mm-so-cream);
-  box-shadow: var(--mm-shadow-soft, 0 8px 24px rgba(33, 77, 67, 0.08));
+  border: 1px solid rgba(197, 212, 200, 0.85);
+  background: linear-gradient(145deg, #faf8f4 0%, #eef4f0 100%);
+  box-shadow: none;
+}
+
+.mm-special-order__media--illustration {
+  border-color: rgba(197, 212, 200, 0.7);
 }
 
 .mm-special-order__image {
@@ -175,12 +179,13 @@
 .mm-special-order__illustration {
   display: block;
   width: 100%;
+  aspect-ratio: 4 / 3;
 }
 
 .mm-special-order__svg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
 }
 
 .mm-special-order__steps {
