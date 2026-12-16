@@ -112,9 +112,9 @@
             {%- endif -%}
           </div>
 
-          <div class="mm-special-order__visual" data-mm-reveal-item>
-            <div class="mm-special-order__media{% unless has_image %} mm-special-order__media--illustration{% endunless %}">
-              {%- if has_image -%}
+          <div class="mm-special-order__visual{% unless has_image %} mm-special-order__visual--steps-only{% endunless %}" data-mm-reveal-item>
+            {%- if has_image -%}
+              <div class="mm-special-order__media">
                 {{
                   section.settings.image
                   | image_url: width: 1200
@@ -125,46 +125,8 @@
                     sizes: '(min-width: 900px) 480px, 100vw',
                     alt: image_alt
                 }}
-              {%- else -%}
-                <div class="mm-special-order__illustration" role="img" aria-label="{{ image_alt | escape }}">
-                  <svg class="mm-special-order__svg" viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-                    <defs>
-                      <linearGradient id="mm-so-bg-{{ section.id }}" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#faf8f4"/>
-                        <stop offset="100%" stop-color="#e8f0ea"/>
-                      </linearGradient>
-                      <linearGradient id="mm-so-route-{{ section.id }}" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#214d43"/>
-                        <stop offset="100%" stop-color="#f3d5c3"/>
-                      </linearGradient>
-                    </defs>
-                    <rect width="480" height="360" rx="20" fill="url(#mm-so-bg-{{ section.id }})"/>
-                    <rect x="28" y="28" width="424" height="304" rx="16" fill="#ffffff" fill-opacity="0.55" stroke="#c5d4c8" stroke-width="1"/>
-                    {%- comment -%} Quiet route Germany → Georgia {%- endcomment -%}
-                    <path
-                      d="M96 210 C160 118, 250 118, 320 168 C360 196, 390 220, 404 236"
-                      fill="none"
-                      stroke="url(#mm-so-route-{{ section.id }})"
-                      stroke-width="2.5"
-                      stroke-linecap="round"
-                      stroke-dasharray="2 10"
-                    />
-                    <circle cx="96" cy="210" r="7" fill="#214d43"/>
-                    <circle cx="96" cy="210" r="14" fill="none" stroke="#214d43" stroke-opacity="0.22" stroke-width="1.5"/>
-                    <circle cx="404" cy="236" r="7" fill="#f3d5c3" stroke="#214d43" stroke-width="1.5"/>
-                    <circle cx="404" cy="236" r="14" fill="none" stroke="#f3d5c3" stroke-opacity="0.7" stroke-width="1.5"/>
-                    {%- comment -%} Request card — calm editorial panel {%- endcomment -%}
-                    <rect x="132" y="92" width="216" height="148" rx="14" fill="#ffffff" stroke="#c5d4c8" stroke-width="1.25"/>
-                    <rect x="152" y="114" width="88" height="8" rx="4" fill="#f3d5c3"/>
-                    <rect x="152" y="136" width="176" height="10" rx="5" fill="#214d43" fill-opacity="0.88"/>
-                    <rect x="152" y="158" width="148" height="7" rx="3.5" fill="#c5d4c8"/>
-                    <rect x="152" y="174" width="160" height="7" rx="3.5" fill="#c5d4c8" fill-opacity="0.75"/>
-                    <rect x="152" y="190" width="120" height="7" rx="3.5" fill="#c5d4c8" fill-opacity="0.55"/>
-                    <rect x="152" y="214" width="72" height="12" rx="6" fill="#214d43"/>
-                  </svg>
-                </div>
-              {%- endif -%}
-            </div>
+              </div>
+            {%- endif -%}
 
             <ol class="mm-special-order__steps" aria-label="{{ 'mm_home.special_order.process_label' | t | escape }}">
               {%- if step_1 != blank -%}
@@ -267,7 +229,7 @@
       "type": "image_picker",
       "id": "image",
       "label": "Image (optional)",
-      "info": "Leave empty to use the built-in illustration. Do not upload brand logos or fake store photos."
+      "info": "Optional. Leave empty to show only the process steps (no decorative placeholder)."
     },
     {
       "type": "text",
