@@ -274,16 +274,18 @@
 
 .mm-filters__groups--toolbar {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   width: 100%;
 }
 
 .mm-filters__groups--toolbar .mm-filters__group {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  width: auto;
   min-width: 0;
-  max-width: 100%;
+  max-width: none;
   background: var(--mm-f-surface);
   border-color: var(--mm-f-border);
   border-radius: var(--mm-f-radius-pill);
@@ -341,6 +343,13 @@
   gap: 8px;
   width: 100%;
   min-width: 0;
+}
+
+/* Must follow .mm-filters__groups so row wins over column for desktop toolbar */
+.mm-filters__groups.mm-filters__groups--toolbar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .mm-filters__group {
@@ -1116,9 +1125,17 @@ body.template-search #MainContent {
   }
 
   .mm-filters__desktop {
-    display: block;
+    display: flex;
     flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
     min-width: 0;
+  }
+
+  .mm-filters__desktop .mm-filters__groups--toolbar {
+    flex: 1 1 auto;
+    width: auto;
   }
 
   .mm-filters__sort--desktop {
