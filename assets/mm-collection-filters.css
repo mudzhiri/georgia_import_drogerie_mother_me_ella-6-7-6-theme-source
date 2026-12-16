@@ -11,39 +11,10 @@
   --mm-f-sage-strong: #dfe9e3;
   background: var(--mm-f-cream);
   color: var(--mm-f-ink);
-  position: relative;
+  position: sticky;
+  top: var(--mm-header-offset, 0px);
   z-index: 5;
   border-bottom: 1px solid #eef2ef;
-}
-
-/* Holds layout height while .mm-filters is position:fixed (JS pin) */
-.mm-filters-pin-spacer {
-  display: block;
-  width: 100%;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  pointer-events: none;
-}
-
-/* Stays under sticky header, above product grid — filter/sort always reachable */
-.mm-filters.is-pinned {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: var(--mm-header-offset, var(--mm-sticky-height, var(--mm-header-main-pinned, 64px)));
-  z-index: 90;
-  width: 100%;
-  background: var(--mm-f-cream);
-  border-bottom: 1px solid #dee5df;
-  box-shadow: 0 8px 20px rgba(33, 77, 67, 0.06);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mm-filters.is-pinned {
-    box-shadow: none;
-    border-bottom-color: #dee5df;
-  }
 }
 
 .mm-filters__inner {
@@ -1051,15 +1022,19 @@ body.template-search #MainContent {
     margin-top: 10px;
   }
 
+  body.template-collection #MainContent > .section-mm-collection-filters .mm-filters,
+  body.template-search #MainContent > .section-mm-collection-filters .mm-filters {
+    position: sticky;
+    top: var(--mm-header-offset, 72px);
+    z-index: 5;
+    background: #faf8f4;
+    border-bottom: 1px solid #eef2ef;
+  }
+
   body.template-collection #MainContent > .section-mm-collection-filters .mm-filters__inner,
   body.template-search #MainContent > .section-mm-collection-filters .mm-filters__inner {
     padding-top: 12px;
     padding-bottom: 12px;
-  }
-
-  body.template-collection #MainContent > .section-mm-collection-filters .mm-filters.is-pinned,
-  body.template-search #MainContent > .section-mm-collection-filters .mm-filters.is-pinned {
-    background: #faf8f4;
   }
 }
 

@@ -218,9 +218,6 @@
       this.boundCloseRequest = this.onCloseRequest.bind(this);
       this.boundDocClick = this.onDocumentClick.bind(this);
       this.boundChipClick = this.onChipClick.bind(this);
-      this.boundPinScroll = this.updatePin.bind(this);
-      this.pinSpacer = null;
-      this.filtersPinned = false;
       this.bind();
     }
 
@@ -230,87 +227,9 @@
       document.removeEventListener('click', this.boundDocClick);
       if (this.root) this.root.removeEventListener('click', this.boundChipClick);
       if (this.onPopState) window.removeEventListener('popstate', this.onPopState);
-      this.teardownPin();
       this.releaseFocusTrap();
       setScrollLock(false);
       if (this.abort) this.abort.abort();
-    }
-
-    /**
-     * Keep filter/sort bar visible while scrolling the product grid.
-     * Native position:sticky fails because the filters Shopify section is short
-     * (siblings are not part of its sticky containing block).
-     */
-    headerPinOffset() {
-      const rootStyle = getComputedStyle(document.documentElement);
-      const stickyH = parseFloat(rootStyle.getPropertyValue('--mm-sticky-height'));
-      if (Number.isFinite(stickyH) && stickyH > 0) return stickyH;
-
-      const pinnedHeader =
-        document.querySelector('.mm-header-main-row.is-pinned') ||
-        document.querySelector('.header-mobile__wrapper.is-pinned') ||
-        document.querySelector('.header-mobile--wrapper.is-pinned');
-      if (pinnedHeader) {
-        const h = pinnedHeader.getBoundingClientRect().height;
-        if (h > 0) return h;
-      }
-
-      const fallback = parseFloat(rootStyle.getPropertyValue('--mm-header-main-pinned'));
-      return Number.isFinite(fallback) && fallback > 0 ? fallback : 64;
-    }
-
-    setupPin() {
-      if (!this.root || !this.root.parentNode) return;
-      if (this.pinSpacer) return;
-
-      this.pinSpacer = document.createElement('div');
-      this.pinSpacer.className = 'mm-filters-pin-spacer';
-      this.pinSpacer.setAttribute('aria-hidden', 'true');
-      this.root.parentNode.insertBefore(this.pinSpacer, this.root);
-
-      window.addEventListener('scroll', this.boundPinScroll, { passive: true });
-      window.addEventListener('resize', this.boundPinScroll, { passive: true });
-      this.updatePin();
-    }
-
-    teardownPin() {
-      window.removeEventListener('scroll', this.boundPinScroll);
-      window.removeEventListener('resize', this.boundPinScroll);
-      if (this.root) {
-        this.root.classList.remove('is-pinned');
-        this.root.style.top = '';
-        this.root.style.width = '';
-      }
-      if (this.pinSpacer && this.pinSpacer.parentNode) {
-        this.pinSpacer.parentNode.removeChild(this.pinSpacer);
-      }
-      this.pinSpacer = null;
-      this.filtersPinned = false;
-    }
-
-    updatePin() {
-      if (!this.root || !this.pinSpacer) return;
-
-      const offset = this.headerPinOffset();
-      document.documentElement.style.setProperty('--mm-header-offset', `${Math.round(offset)}px`);
-
-      const anchorTop = this.pinSpacer.getBoundingClientRect().top;
-      const shouldPin = anchorTop <= offset + 0.5;
-
-      if (shouldPin) {
-        const height = Math.ceil(this.root.getBoundingClientRect().height || this.root.offsetHeight || 0);
-        this.pinSpacer.style.height = `${Math.max(height, 1)}px`;
-        this.root.classList.add('is-pinned');
-        this.root.style.top = `${offset}px`;
-        this.root.style.width = '100%';
-        this.filtersPinned = true;
-      } else if (this.filtersPinned) {
-        this.root.classList.remove('is-pinned');
-        this.root.style.top = '';
-        this.root.style.width = '';
-        this.pinSpacer.style.height = '0px';
-        this.filtersPinned = false;
-      }
     }
 
     onCloseRequest() {
@@ -419,7 +338,6 @@
       document.addEventListener('keydown', this.boundKeydown);
       document.addEventListener('mm:filters-close-request', this.boundCloseRequest);
       document.addEventListener('click', this.boundDocClick);
-      this.setupPin();
 
       if (this.openBtn) {
         this.openBtn.addEventListener('click', () => this.setOpen(true));
