@@ -128,7 +128,11 @@
                             </div>
                         {%-  when 'cart' -%}
                             <div class="header-mobile--icon" style="--i-color: {{ block.settings.color }}; --color-bubble: {{ block.settings.color_bubble }}; --bg-bubble: {{ block.settings.bg_bubble }}">
-                                <a href="{{ routes.cart_url }}" class="header__icon header__icon--cart link link--text focus-inset cart-icon-bubble" aria-label="{{ 'accessibility.cart' | t }}" {% if settings.show_quick_cart %}data-cart-sidebar{% endif %}>
+                                {%- if settings.show_quick_cart -%}
+                                <button type="button" class="header__icon header__icon--cart link link--text focus-inset cart-icon-bubble" aria-label="{{ 'accessibility.cart' | t }}" data-cart-sidebar aria-haspopup="dialog" aria-controls="halo-cart-sidebar" aria-expanded="false">
+                                {%- else -%}
+                                <a href="{{ routes.cart_url }}" class="header__icon header__icon--cart link link--text focus-inset cart-icon-bubble" aria-label="{{ 'accessibility.cart' | t }}">
+                                {%- endif -%}
                                     {%- case block.settings.icon -%}
                                         {%-  when '1' -%}
                                             {% render 'icon-cart-05' %}
@@ -158,7 +162,7 @@
                                         <span class="visually-hidden">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
                                     </div>
                                     {% endif %}
-                                </a>
+                                {%- if settings.show_quick_cart -%}</button>{%- else -%}</a>{%- endif -%}
                             </div>
                         {%-  when 'wishlist' -%}
                             {%- capture mm_wishlist_url -%}{% render 'mm-wishlist-url' %}{%- endcapture -%}

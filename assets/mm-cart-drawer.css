@@ -581,3 +581,26 @@ body.mm-theme-preview #halo-cart-sidebar.halo-cart-sidebar {
     transition: none;
   }
 }
+
+/* MM-014: header cart as <button> keeps icon chrome */
+button.header__icon--cart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button.header__icon--cart:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
