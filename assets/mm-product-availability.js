@@ -45,13 +45,7 @@
 
     el.setAttribute('data-status', status);
     if (text) text.textContent = label;
-    if (dot) {
-      if (status === 'in_stock') {
-        dot.classList.add('is-visible');
-      } else {
-        dot.classList.remove('is-visible');
-      }
-    }
+    // Dot stays visible for all statuses; color comes from [data-status] CSS.
 
     // aria-live announces when text changes; avoid noise on identical updates
     if (prev === status && text && text.textContent === label) return;
