@@ -1,0 +1,63 @@
+/* MM-007.6 — appointment pickup request (PDP + cart) */
+.mm-pickup-request {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  max-width: 36rem;
+}
+
+.mm-pickup-request__availability,
+.mm-pickup-request__instructions,
+.mm-pickup-request__appointment,
+.mm-pickup-request__address,
+.mm-pickup-request__contact {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text, #214d43);
+}
+
+.mm-pickup-request__cta,
+.mm-pickup-request__cart-cta {
+  margin-top: 0.35rem;
+  min-height: 44px;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.mm-pickup-request__cta:focus-visible,
+.mm-pickup-request__cart-cta:focus-visible {
+  outline: 2px solid var(--color-text, #214d43);
+  outline-offset: 2px;
+}
+
+.mm-pickup-request__cta:active,
+.mm-pickup-request__cart-cta:active {
+  transform: translateY(1px);
+}
+
+.previewCartGroup .mm-pickup-request__cart-cta,
+.cart-actions .mm-pickup-request__cart-cta,
+.action-group .mm-pickup-request__cart-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.mm-cart-cost-note__pickup {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text, #214d43);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-pickup-request__cta,
+  .mm-pickup-request__cart-cta {
+    transition: none;
+  }
+}

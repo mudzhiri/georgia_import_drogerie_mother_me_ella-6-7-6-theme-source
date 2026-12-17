@@ -580,6 +580,8 @@
                                             <a class="button button-1 button-checkout button-disable" href="javascript:void(0)">{{ 'sections.cart.proceed_to_checkout' | t }}</a>
                                         {%- endif -%}
                                         <button class="button button-1 button-checkout button-enable" {% if settings.show_global_checkbox %} disabled="disabled" {% endif %} id="cart-checkout" data-href="{{ routes.cart_url | split: '/cart' | first }}/checkout">{{ 'sections.cart.proceed_to_checkout' | t }}</button>
+                                        {{ 'mm-pickup-request.css' | asset_url | stylesheet_tag }}
+                                        {% render 'mm-pickup-request', mode: 'cart' %}
                                         {% if additional_checkout_buttons and settings.show_additional_checkout_buttons %}
                                           {{ content_for_additional_checkout_buttons }}
                                         {% endif %}
