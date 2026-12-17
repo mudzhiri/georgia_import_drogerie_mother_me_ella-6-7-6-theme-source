@@ -214,3 +214,43 @@
   justify-content: center;
   box-sizing: border-box;
 }
+
+/* Filters + results rhythm */
+.mm-search-page .mm-filters {
+  margin-bottom: 8px;
+}
+
+.mm-search-page .pagination-wrapper {
+  margin-top: 28px;
+  padding-bottom: 8px;
+}
+
+.mm-search-page .pagination-page-total {
+  color: #59665f;
+  font-family: var(--mm-font-sans, "Manrope", "Noto Sans Georgian", sans-serif);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.mm-search-page .mm-load-more,
+.mm-search-page .mm-load-more__retry {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.mm-search-page .mm-load-more__error {
+  color: #b42318;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.mm-search-page .page-article.resultListing {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-search-page .mm-load-more__spinner {
+    animation: none !important;
+  }
+}

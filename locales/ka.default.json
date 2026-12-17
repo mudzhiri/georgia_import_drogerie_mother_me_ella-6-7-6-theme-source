@@ -470,8 +470,8 @@
       "view": "{{ type }}-ის ნახვა",
       "page": "გვერდი",
       "results_with_count": {
-        "one": "ნაპოვნია {{ count }} შედეგი „{{ terms }}“-ზე",
-        "other": "ნაპოვნია {{ count }} შედეგი „{{ terms }}“-ზე"
+        "one": "ნაპოვნია {{ count }} პროდუქტი „{{ terms }}“-ზე",
+        "other": "ნაპოვნია {{ count }} პროდუქტი „{{ terms }}“-ზე"
       },
       "results_pages_with_count": {
         "one": "{{ count }} გვერდი",
@@ -684,6 +684,7 @@
       "refined_by": "გაფილტრულია",
       "reset": "გასუფთავება",
       "start_count": "ნაჩვენებია",
+      "showing_of_total": "ნაჩვენებია {{ shown }} / {{ total }}",
       "sort_button": "დალაგება",
       "sort_by_label": "დალაგება",
       "title": "კოლექცია",
