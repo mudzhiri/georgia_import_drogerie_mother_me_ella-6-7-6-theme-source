@@ -33,7 +33,8 @@
     assign use_asset_image = false
 
     if tile_collection != blank
-      if tile_collection.products_count == 0 and link == blank and role != 'primary'
+      assign mm_tile_count = tile_collection.all_products_count | default: tile_collection.products_count | default: 0
+      if mm_tile_count == 0 and role != 'primary'
         assign skip_empty = true
       endif
       if link == blank

@@ -1,4 +1,7 @@
 {%- for link in menu -%}
+{%- capture mm_top_show -%}{% render 'mm-nav-link-visible', link: link %}{%- endcapture -%}
+{%- assign mm_top_show = mm_top_show | strip -%}
+{%- if mm_top_show != '1' -%}{%- continue -%}{%- endif -%}
 	<li class="menu-lv-item menu-lv-1 text-left no-megamenu{% if link != blank %} dropdown{% endif %}">
 		{%- if link.links != blank -%}
 			<p class="menu-lv-1__action list-menu__item link focus-inset{% if show_icon %} menu-lv__flex{% endif %} menu_mobile_link">
@@ -50,6 +53,9 @@
 						</li>
 					{% endif %}
 			        {%- for childlink in link.links -%}
+			        {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+			        {%- assign mm_child_show = mm_child_show | strip -%}
+			        {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
 			        	<li class="menu-lv-item menu-lv-2 text-left{% if childlink.links != blank %} dropdown{% endif %}">
 			        		{%- if childlink.links == blank -%}
 			        			<a href="{{ childlink.url }}" class="menu-lv-2__action list-menu__item list-menu__item--end link focus-inset{% if show_icon %} menu-lv__flex{% endif %}">
@@ -124,6 +130,9 @@
 											</li>
 										{% endif %}	
 			                            {%- for grandchildlink in childlink.links -%}
+			                            {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+			                            {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+			                            {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
 			                            	<li class="menu-lv-item menu-lv-3 text-left">
 			                            		<a href="{{ grandchildlink.url }}" class="menu-lv-3__action list-menu__item list-menu__item--end link focus-inset{% if show_icon %} menu-lv__flex{% endif %}">
 			                            			{%- if show_icon -%}

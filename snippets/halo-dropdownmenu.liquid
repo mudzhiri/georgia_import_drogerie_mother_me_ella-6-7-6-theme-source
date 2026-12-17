@@ -1,5 +1,25 @@
-<li class="menu-lv-item menu-lv-1 text-left no-megamenu{% if link.links != blank %} dropdown{% endif %}{% if sale_item_lv1 contains title %} menu-sale{% endif %}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
-{%- if link.links != blank -%}<a class="menu-lv-1__action  header__menu-item list-menu__item link focus-inset menu_mobile_link link-effect"{% if link.url == blank %} role="link" aria-disabled="true"{% else %} href="{{ link.url }}"{% endif %}><span class="text{%- if link.child_active %} header__active-menu-item{% endif %} p-relative">{{ link.title | escape }}</span>
+{%- liquid
+  assign mm_visible_child_count = 0
+  if link.links != blank
+    for childlink in link.links
+      capture mm_child_show
+        render 'mm-nav-link-visible', link: childlink
+      endcapture
+      assign mm_child_show = mm_child_show | strip
+      if mm_child_show == '1'
+        assign mm_visible_child_count = mm_visible_child_count | plus: 1
+      endif
+    endfor
+  endif
+
+  capture mm_link_show
+    render 'mm-nav-link-visible', link: link
+  endcapture
+  assign mm_link_show = mm_link_show | strip
+-%}
+{%- if mm_link_show == '1' -%}
+<li class="menu-lv-item menu-lv-1 text-left no-megamenu{% if mm_visible_child_count > 0 %} dropdown{% endif %}{% if sale_item_lv1 contains title %} menu-sale{% endif %}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
+{%- if mm_visible_child_count > 0 -%}<a class="menu-lv-1__action  header__menu-item list-menu__item link focus-inset menu_mobile_link link-effect"{% if link.url == blank %} role="link" aria-disabled="true"{% else %} href="{{ link.url }}"{% endif %}><span class="text{%- if link.child_active %} header__active-menu-item{% endif %} p-relative">{{ link.title | escape }}</span>
         <span class="icon-dropdown" data-toggle-menu-mb="">{% render 'icon-caret-right' %}</span>
         {%- if new_label_1 contains title -%}
             <span class="label new-label">{{ 'general.navigation.new_label' | t }}</span>
@@ -11,11 +31,28 @@
     </a>
     <ul class="header__submenu list-menu list-menu--disclosure list-menu--disclosure-1 caption-large motion-reduce" role="list" >
         <div class="nav-title-mobile text-center"><span class="icon-dropdown">{% render 'icon-arrow-nav' %}</span>{{ link.title | escape }}</div>
-        <li class="menu-lv-item menu-lv-2 text-left navigation_all_mobile d-none"><a {% if link.url == blank %} role="link" aria-disabled="true"{% else %} href="{{ link.url }}"{% endif %} class="menu-lv-2__action header__menu-item list-menu__item link link--text focus-inset caption-large link-effect"{% if childlink.current %} aria-current="page"{% endif %}><span class="text{%- if link.child_active %} header__active-menu-item{% endif %} p-relative">{{ 'general.navigation.go_to' | t }} {{ link.title | escape }}</span></a></li>
+        <li class="menu-lv-item menu-lv-2 text-left navigation_all_mobile d-none"><a {% if link.url == blank %} role="link" aria-disabled="true"{% else %} href="{{ link.url }}"{% endif %} class="menu-lv-2__action header__menu-item list-menu__item link link--text focus-inset caption-large link-effect"{% if link.current %} aria-current="page"{% endif %}><span class="text{%- if link.child_active %} header__active-menu-item{% endif %} p-relative">{{ 'general.navigation.go_to' | t }} {{ link.title | escape }}</span></a></li>
         {%- for childlink in link.links -%}
+            {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+            {%- assign mm_child_show = mm_child_show | strip -%}
+            {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
+            {%- liquid
+              assign mm_visible_grandchild_count = 0
+              if childlink.links != blank
+                for grandchildlink in childlink.links
+                  capture mm_gchild_show
+                    render 'mm-nav-link-visible', link: grandchildlink
+                  endcapture
+                  assign mm_gchild_show = mm_gchild_show | strip
+                  if mm_gchild_show == '1'
+                    assign mm_visible_grandchild_count = mm_visible_grandchild_count | plus: 1
+                  endif
+                endfor
+              endif
+            -%}
             {% assign childtitle = childlink.title | escape | downcase | handle %}
-            <li class="menu-lv-item menu-lv-2 text-left {% if childlink.links != blank %} dropdown{% endif %} {% if sale_item_lv2 contains childtitle %} menu-sale{% endif %}{% if show_label_blink %} menu-lv-blink{% endif %}">
-                {%- if childlink.links == blank -%}
+            <li class="menu-lv-item menu-lv-2 text-left {% if mm_visible_grandchild_count > 0 %} dropdown{% endif %} {% if sale_item_lv2 contains childtitle %} menu-sale{% endif %}{% if show_label_blink %} menu-lv-blink{% endif %}">
+                {%- if mm_visible_grandchild_count == 0 -%}
                     <a {% if childlink.url == blank %} role="link" aria-disabled="true"{% else %} href="{{ childlink.url }}"{% endif %} class="menu-lv-2__action header__menu-item list-menu__item link link--text focus-inset caption-large link-effect"{% if childlink.current %} aria-current="page"{% endif %}><span class="text{% if childlink.current %} list-menu__item--active{% endif %} p-relative">{{ childlink.title | escape }}</span>
                         {%- if new_label_2 contains childtitle -%}
                             <span class="label new-label">{{ 'general.navigation.new_label' | t }}</span>
@@ -41,6 +78,9 @@
                             <div class="nav-title-mobile text-center"><span class="icon-dropdown">{% render 'icon-arrow-nav' %}</span> {{ link.title | escape }}</div>
                             <li class="menu-lv-item menu-lv-3 text-left navigation_all_mobile d-none"><a {% if childlink.url == blank %} role="link" aria-disabled="true"{% else %} href="{{ childlink.url }}"{% endif %} class="menu-lv-3__action header__menu-item list-menu__item link link--text focus-inset caption-large"><span class="text">{{ 'general.navigation.go_to' | t }} {{ childlink.title | escape }}</span></a></li>
                             {%- for grandchildlink in childlink.links -%}
+                                {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+                                {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+                                {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
                                 {% assign grandchildtitle = grandchildlink.title | escape | downcase | handle %}
                                 <li class="menu-lv-item menu-lv-3 text-left{% if sale_item_lv3 contains grandchildtitle %} menu-sale{% endif %}"><a {% if grandchildlink.url == blank %} role="link" aria-disabled="true"{% else %} href="{{ grandchildlink.url }}"{% endif %} class="menu-lv-3__action header__menu-item list-menu__item link link--text focus-inset caption-large link-effect"{% if grandchildlink.current %} aria-current="page"{% endif %}><span class="text{% if grandchildlink.current %} list-menu__item--active{% endif %} p-relative">{{ grandchildlink.title | escape }}</span>
                                         {%- if new_label_3 contains grandchildtitle -%}
@@ -70,3 +110,4 @@
     </a>
 {%- endif -%}
 </li>
+{%- endif -%}

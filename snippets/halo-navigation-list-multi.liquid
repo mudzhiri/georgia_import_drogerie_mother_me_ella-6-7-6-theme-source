@@ -26,6 +26,9 @@
 
     -%}
     {%- for link in menu -%}
+    {%- capture mm_top_show -%}{% render 'mm-nav-link-visible', link: link %}{%- endcapture -%}
+    {%- assign mm_top_show = mm_top_show | strip -%}
+    {%- if mm_top_show != '1' -%}{%- continue -%}{%- endif -%}
         {%- liquid
             assign sale_item_lv1 = section.settings.sale_item_1 | split: "," | strip | downcase | handle
             assign sale_item_lv2 = section.settings.sale_item_2 | split: "," | strip | downcase | handle
