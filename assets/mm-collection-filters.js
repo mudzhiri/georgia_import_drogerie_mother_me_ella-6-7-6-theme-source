@@ -19,23 +19,8 @@
     return el.id.replace(/^shopify-section-/, '');
   };
 
-  const setScrollLock = (locked) => {
-    const docEl = document.documentElement;
-    if (locked) {
-      if (docEl.dataset.mmFiltersScrollLock === '1') return;
-      docEl.dataset.mmFiltersScrollLock = '1';
-      docEl.dataset.mmFiltersScrollY = String(window.scrollY || 0);
-      docEl.style.overflow = 'hidden';
-      document.body.style.overflow = 'hidden';
-    } else if (docEl.dataset.mmFiltersScrollLock === '1') {
-      const y = Number(docEl.dataset.mmFiltersScrollY || 0);
-      delete docEl.dataset.mmFiltersScrollLock;
-      delete docEl.dataset.mmFiltersScrollY;
-      docEl.style.overflow = '';
-      document.body.style.overflow = '';
-      window.scrollTo(0, y);
-    }
-  };
+  /* No document scroll lock when the filter panel opens (brand: no scroll locks).
+     Panel is position:fixed with overlay + focus trap; page may still scroll. */
 
   const validatePrice = (form) => {
     if (!form) return true;
@@ -209,6 +194,7 @@
       this.filtersSectionId = rootEl.getAttribute('data-mm-section-id');
       this.requestId = 0;
       this.abort = null;
+      this.pendingRetryUrl = null;
       this.lastFocus = null;
       this.focusTrapHandler = null;
       this.panelSnapshot = null;
@@ -228,7 +214,6 @@
       if (this.root) this.root.removeEventListener('click', this.boundChipClick);
       if (this.onPopState) window.removeEventListener('popstate', this.onPopState);
       this.releaseFocusTrap();
-      setScrollLock(false);
       if (this.abort) this.abort.abort();
     }
 
@@ -357,9 +342,9 @@
       const retryBtn = this.root.querySelector('[data-mm-filters-retry]');
       if (retryBtn) {
         retryBtn.addEventListener('click', () => {
-          const err = this.root.querySelector('[data-mm-filters-error]');
-          if (err) err.hidden = true;
-          this.navigate(new URL(window.location.href), { push: false, source: 'retry' });
+          this.hideError();
+          const target = this.pendingRetryUrl || new URL(window.location.href);
+          this.navigate(target, { push: false, source: 'retry' });
         });
       }
 
@@ -498,7 +483,6 @@
       }
 
       this.root.classList.toggle('is-panel-open', open);
-      setScrollLock(open);
       if (this.panel) {
         this.panel.setAttribute('aria-hidden', open ? 'false' : 'true');
         if (open) {
@@ -539,6 +523,29 @@
       if (this.openBtn) this.openBtn.setAttribute('aria-busy', isLoading ? 'true' : 'false');
     }
 
+    hideError() {
+      const errEl = this.root.querySelector('[data-mm-filters-error]');
+      if (errEl) errEl.hidden = true;
+    }
+
+    showError(url) {
+      this.pendingRetryUrl = url instanceof URL ? url : new URL(String(url), window.location.origin);
+      const errEl = this.root.querySelector('[data-mm-filters-error]');
+      if (!errEl) return;
+      errEl.hidden = false;
+      try {
+        const reduceMotion =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        errEl.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      } catch (e) {}
+      const retry = errEl.querySelector('[data-mm-filters-retry]');
+      if (retry && typeof retry.focus === 'function') {
+        try {
+          retry.focus();
+        } catch (e) {}
+      }
+    }
+
     async navigate(url, { push = true, source = '' } = {}) {
       if (!(url instanceof URL)) url = new URL(String(url), window.location.origin);
 
@@ -559,6 +566,7 @@
       if (this.abort) this.abort.abort();
       this.abort = new AbortController();
       const currentRequest = ++this.requestId;
+      this.hideError();
       this.setLoading(true);
 
       const fetchUrl = new URL(url.toString());
@@ -611,8 +619,10 @@
         );
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        // Section Rendering unavailable/failed → native full navigation keeps filters usable.
-        window.location.assign(url.toString());
+        // Keep current DOM; surface retry UI instead of hard-reload (markup already exists).
+        if (currentRequest === this.requestId) {
+          this.showError(url);
+        }
         return;
       } finally {
         if (currentRequest === this.requestId) {

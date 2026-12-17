@@ -227,10 +227,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
   color: var(--mm-cart-page-muted);
-  border-radius: 6px;
+  border-radius: 8px;
+  box-sizing: border-box;
+  transition:
+    color var(--mm-cart-page-duration) var(--mm-cart-page-ease),
+    background-color var(--mm-cart-page-duration) var(--mm-cart-page-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-cart .cart-item-edit {
+    transition: none;
+  }
 }
 
 .template-cart .cart-item-edit:hover,

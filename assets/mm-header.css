@@ -732,7 +732,8 @@ html.mm-search-open {
 
 /*
   Header cart + wishlist count badges — identical size/position/typography.
-  (Cart was 16px; wishlist inherited Ella ~23px — looked mismatched.)
+  Single digit stays ~18px circle; ≥10 grows via min-width + horizontal padding
+  (fixed 18×18 used to clip double-digit counts).
 */
 .header__icon--cart .cart-count-bubble,
 .header-mobile .header__icon--cart .cart-count-bubble,
@@ -744,20 +745,20 @@ html.mm-search-open {
   background: #214d43 !important;
   color: #ffffff !important;
   border: 0 !important;
-  width: 18px !important;
+  width: auto !important;
   height: 18px !important;
   min-width: 18px !important;
   min-height: 18px !important;
-  max-width: 18px !important;
-  max-height: 18px !important;
-  padding: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 5px !important;
   margin: 0 !important;
-  border-radius: 50% !important;
+  border-radius: 999px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   top: 2px !important;
-  right: 2px !important;
+  right: 0 !important;
   left: auto !important;
   bottom: auto !important;
   transform: none !important;
@@ -766,6 +767,7 @@ html.mm-search-open {
   font-weight: 700 !important;
   line-height: 1 !important;
   letter-spacing: 0 !important;
+  white-space: nowrap !important;
 }
 
 .header__icon--cart .cart-count-bubble:has([data-cart-count="0"]),
@@ -798,10 +800,11 @@ html.mm-search-open {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 100% !important;
-  height: 100% !important;
+  width: auto !important;
+  height: auto !important;
   margin: 0 !important;
   padding: 0 !important;
+  white-space: nowrap !important;
 }
 
 /* Mobile menu account — same outline treatment */
@@ -846,7 +849,9 @@ html.mm-search-open {
     border: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: hidden !important;
+    /* Visible so long ka labels (e.g. საჩუქრის ბარათი) are not mid-glyph clipped.
+       Icons stay above with opaque bg + fade (see .header-icons). */
+    overflow: visible !important;
     box-shadow: none !important;
     justify-self: start;
   }
@@ -860,7 +865,7 @@ html.mm-search-open {
     display: flex !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    overflow: hidden !important;
+    overflow: visible !important;
     box-sizing: border-box !important;
   }
 
@@ -872,7 +877,7 @@ html.mm-search-open {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 
   .header-nav-hamburger--style1 .main-menu .list-menu--inline {
@@ -886,7 +891,7 @@ html.mm-search-open {
     padding: 0 !important;
     min-height: 0;
     max-width: 100%;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 
   .header-nav-hamburger--style1 .main-menu .menu-lv-1 {
@@ -899,10 +904,11 @@ html.mm-search-open {
   /* One type system for all top-level cats (flat + dropdown row links) */
   .header-nav-hamburger--style1 .main-menu {
     --mm-nav-font: var(--mm-font-sans, "Noto Sans Georgian", "Noto Sans", system-ui, sans-serif);
-    /* Explicit px: Ella html{font-size:62.5%} → 1rem≈10px; rem here was ~9.4px */
-    --mm-nav-size: 12.5px;
+    /* Explicit px: Ella html{font-size:62.5%} → 1rem≈10px; rem here was ~9.4px.
+       14px for Georgian mkhedruli readability (was 12.5). */
+    --mm-nav-size: 14px;
     --mm-nav-weight: 500;
-    --mm-nav-line: 1.3;
+    --mm-nav-line: 1.35;
     --mm-nav-tracking: 0;
   }
 
@@ -1731,14 +1737,15 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     margin: 0 !important;
   }
 
-  /* Nav owns the middle track only — clip so labels never slide under icons */
+  /* Nav owns the middle track; keep overflow visible for full ka labels.
+     Icon cluster (z-index + white fade) covers any leftover collision. */
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .main-menu {
     grid-area: nav;
     justify-self: stretch;
     align-self: center;
     width: 100% !important;
     max-width: 100% !important;
-    overflow: hidden !important;
+    overflow: visible !important;
     min-width: 0;
   }
 
@@ -2183,8 +2190,8 @@ html.mm-sticky-header-on .mm-lang__dropdown {
   }
 }
 
-/* Mid desktop: drop B2B chip from header (still in drawer/footer) so nav + icons fit */
-@media screen and (min-width: 1025px) and (max-width: 1180px) {
+/* Mid desktop: drop B2B chip + shrink logo so long ka nav labels fit */
+@media screen and (min-width: 1025px) and (max-width: 1280px) {
   .header-nav-hamburger .mm-header__business-link {
     display: none !important;
   }
@@ -2193,8 +2200,20 @@ html.mm-sticky-header-on .mm-lang__dropdown {
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .header__heading-logo {
-    max-width: 160px !important;
-    width: 160px !important;
+    max-width: 150px !important;
+    width: 150px !important;
+  }
+
+  .header-nav-hamburger--style1 .main-menu {
+    /* Mid desktop: slightly tighter than 14px so long ka labels still fit */
+    --mm-nav-size: 13px;
+  }
+
+  .header-nav-hamburger--style1 .main-menu .menu-lv-1 > a.menu-lv-1__action,
+  .header-nav-hamburger--style1 .main-menu .menu-lv-1 > a,
+  .header-nav-hamburger--style1 .main-menu .mm-cat-item__row > a.menu-lv-1__action,
+  .header-nav-hamburger--style1 .main-menu .mm-cat-item__row > a {
+    padding: 0 3px !important;
   }
 }
 

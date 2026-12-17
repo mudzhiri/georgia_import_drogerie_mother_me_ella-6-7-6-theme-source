@@ -1,43 +1,62 @@
 /* MOTHER & ME — PDP availability under price */
 
 .mm-product-availability {
-  display: flex;
+  --mm-avail-ink: #59665f;
+  --mm-avail-dot: #3d7a5a;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-top: 8px;
+  max-width: 100%;
+  padding: 4px 0;
+  font-family: var(--mm-font-sans, 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif);
   font-size: 14px;
   line-height: 1.45;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: normal;
   text-transform: none;
-  color: #59665f;
+  color: var(--mm-avail-ink);
 }
 
 .mm-product-availability__dot {
-  display: none;
+  display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  background-color: #3d7a5a;
-}
-
-.mm-product-availability__dot.is-visible {
-  display: inline-block;
+  background-color: var(--mm-avail-dot);
 }
 
 .mm-product-availability__text {
-  font-size: 14px;
-  line-height: 1.45;
-  color: #59665f;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+  color: inherit;
 }
 
-.mm-product-availability[data-status='preorder'] .mm-product-availability__text {
-  color: #59665f;
+/* In stock — sage green signal */
+.mm-product-availability[data-status='in_stock'] {
+  --mm-avail-ink: #214d43;
+  --mm-avail-dot: #3d7a5a;
+  font-weight: 500;
+}
+
+/* Preorder — apricot accent (still buyable) */
+.mm-product-availability[data-status='preorder'] {
+  --mm-avail-ink: #214d43;
+  --mm-avail-dot: #e0a070;
+  font-weight: 600;
+}
+
+/* Out of stock — warm apricot/brick, stronger weight (was same muted gray as in-stock) */
+.mm-product-availability[data-status='out_of_stock'] {
+  --mm-avail-ink: #8a4a3a;
+  --mm-avail-dot: #c4785a;
+  font-weight: 600;
 }
 
 .mm-product-availability[data-status='out_of_stock'] .mm-product-availability__text {
-  color: #59665f;
+  letter-spacing: 0.01em;
 }
 
 /* Avoid duplicate Ella availability + scarcity copy on PDP */
