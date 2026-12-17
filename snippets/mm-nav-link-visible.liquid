@@ -1,0 +1,71 @@
+{%- comment -%}
+  MM-003 — reusable collection-nav visibility.
+
+  Outputs "1" when a linklist link should appear in customer-facing navigation.
+  Rule: collection destinations with zero eligible published products are omitted.
+  Non-collection links stay visible when they still have a usable URL or at least
+  one visible descendant. Parents with products remain visible even if every
+  child collection is empty (caller should render them without an empty submenu).
+
+  Accepts: link (linklist link)
+{%- endcomment -%}
+{%- liquid
+  assign mm_show = false
+  assign mm_col_count = blank
+
+  if link.type == 'collection_link' and link.object != blank
+    assign mm_col_count = link.object.all_products_count | default: link.object.products_count | default: 0
+  elsif link.type == 'collection_link'
+    assign mm_col_count = 0
+  endif
+
+  if link.links == blank
+    if link.type == 'collection_link'
+      if mm_col_count > 0
+        assign mm_show = true
+      endif
+    elsif link.url != blank and link.url != '#'
+      assign mm_show = true
+    endif
+  else
+    assign mm_any_child = false
+    for child in link.links
+      if child.type == 'collection_link' and child.object != blank
+        assign mm_cc = child.object.all_products_count | default: child.object.products_count | default: 0
+        if mm_cc > 0
+          assign mm_any_child = true
+        endif
+      elsif child.type == 'collection_link'
+        assign mm_cc = 0
+      elsif child.links == blank and child.url != blank and child.url != '#'
+        assign mm_any_child = true
+      endif
+
+      if mm_any_child == false and child.links != blank
+        for gchild in child.links
+          if gchild.type == 'collection_link' and gchild.object != blank
+            assign mm_gc = gchild.object.all_products_count | default: gchild.object.products_count | default: 0
+            if mm_gc > 0
+              assign mm_any_child = true
+              break
+            endif
+          elsif gchild.type != 'collection_link' and gchild.url != blank and gchild.url != '#'
+            assign mm_any_child = true
+            break
+          endif
+        endfor
+      endif
+
+      if mm_any_child
+        break
+      endif
+    endfor
+
+    if mm_any_child
+      assign mm_show = true
+    elsif link.type == 'collection_link' and mm_col_count > 0
+      assign mm_show = true
+    endif
+  endif
+-%}
+{%- if mm_show -%}1{%- endif -%}

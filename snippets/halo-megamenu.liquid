@@ -6,6 +6,9 @@
         endif
     endif
 -%}
+{%- capture mm_link_show -%}{% render 'mm-nav-link-visible', link: link %}{%- endcapture -%}
+{%- assign mm_link_show = mm_link_show | strip -%}
+{%- if mm_link_show == '1' -%}
 <li class="menu-lv-item menu-lv-1 has-megamenu dropdown{% if sale_item_lv1 contains title %} menu-sale{% endif %} block_layout--{{container}}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
     {%- if link.links != blank -%}
         <a class="menu-lv-1__action header__menu-item list-menu__item link focus-inset menu_mobile_link link-effect" href="{{ link.url }}">
@@ -39,6 +42,9 @@
                         <div class="menu-dropdown__column menu-dropdown__column-{{ column }} w-auto{% unless show_banner_1 or show_product %} column-full{% endunless %}{% unless show_product %} no_show_product{% endunless %}{% unless show_banner_1 %} no_show_banner{% endunless %}" data-masonry='{ "itemSelector": "[data-gridItem]", "columnWidth": ".grid-sizer" }'>
                             <div class="grid-sizer"></div>
                             {%- for childlink in link.links -%}
+                            {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+                            {%- assign mm_child_show = mm_child_show | strip -%}
+                            {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
                                 {% assign childtitle = childlink.title | escape | downcase | handle %}
                                 <div class="site-nav dropdown{% if show_label_blink %} menu-lv-blink{% endif %}" data-gridItem>
                                     <div class="site-nav-list">
@@ -61,6 +67,9 @@
                                                 <ul class="list-unstyled">
                                                     <li class="site-nav-item menu-lv-3 text-left navigation_all_mobile d-none"><a href="{{ childlink.url }}" class="site-nav-link m-zero link link-underline link--text focus-inset link-effect caption-large"><span class="text p-relative">{{ 'general.navigation.go_to' | t }} {{ childlink.title | escape }}</span></a></li>
                                                     {%- for grandchildlink in childlink.links -%}
+                                                    {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+                                                    {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+                                                    {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
                                                         {% assign grandchildtitle = grandchildlink.title | escape | downcase | handle %}
                                                         <li class="site-nav-item menu-lv-3 text-left{% if sale_item_lv3 contains grandchildtitle %} active-sale{% endif %}">
                                                             <a href="{{ grandchildlink.url }}" class="site-nav-link m-zero link link--text focus-inset caption-large link-effect"{% if grandchildlink.current %} aria-current="page"{% endif %}>
@@ -138,6 +147,9 @@
                         <div class="menu-dropdown__column menu-dropdown__column-{{ column }} w-auto{% unless show_banner_1 or show_banner_2 or show_banner_3 %} column-full{% endunless %}" data-masonry='{ "itemSelector": "[data-gridItem]", "columnWidth": ".grid-sizer" }'>
                             <div class="grid-sizer"></div>
                             {%- for childlink in link.links -%}
+                            {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+                            {%- assign mm_child_show = mm_child_show | strip -%}
+                            {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
                                 {% assign childtitle = childlink.title | escape | downcase | handle %}
                                 <div class="site-nav dropdown{% if show_label_blink %} menu-lv-blink{% endif %}" data-gridItem>
                                     <div class="site-nav-list">
@@ -160,6 +172,9 @@
                                                 <ul class="list-unstyled">
                                                     <li class="site-nav-item menu-lv-3 text-left navigation_all_mobile d-none"><a href="{{ childlink.url }}" class="site-nav-link m-zero link link-underline link--text focus-inset link-effect caption-large"><span class="text  p-relative">{{ 'general.navigation.go_to' | t }} {{ childlink.title | escape }}</span></a></li>
                                                     {%- for grandchildlink in childlink.links -%}
+                                                    {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+                                                    {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+                                                    {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
                                                         {% assign grandchildtitle = grandchildlink.title | escape | downcase | handle %}
                                                         <li class="site-nav-item text-left{% if sale_item_lv3 contains grandchildtitle %} active-sale{% endif %}">
                                                             <a href="{{ grandchildlink.url }}" class="site-nav-link m-zero link link--text focus-inset link-effect caption-large"{% if grandchildlink.current %} aria-current="page"{% endif %}>
@@ -245,6 +260,9 @@
                             <div class="menu-dropdown__column menu-dropdown__column-{{ column }} w-auto" data-masonry='{ "itemSelector": "[data-gridItem]", "columnWidth": ".grid-sizer" }'>
                                 <div class="grid-sizer"></div>
                                 {%- for childlink in link.links -%}
+                                {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+                                {%- assign mm_child_show = mm_child_show | strip -%}
+                                {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
                                     {% assign childtitle = childlink.title | escape | downcase | handle %}
                                     <div class="site-nav dropdown d-inline-block ver-alg-top w-100{% if show_label_blink %} menu-lv-blink{% endif %}" data-gridItem>
                                         <div class="site-nav-list">
@@ -341,6 +359,9 @@
                                                     <ul class="list-unstyled">
                                                         <li class="site-nav-item menu-lv-3 text-left navigation_all_mobile d-none"><a href="{{ childlink.url }}" class="site-nav-link m-zero link link-underline link--text focus-inset link-effect caption-large"><span class="text p-relative">{{ 'general.navigation.go_to' | t }} {{ childlink.title | escape }}</span></a></li>
                                                         {%- for grandchildlink in childlink.links -%}
+                                                        {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+                                                        {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+                                                        {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
                                                             {% assign grandchildtitle = grandchildlink.title | escape | downcase | handle %}
                                                             <li class="site-nav-item text-left{% if sale_item_lv3 contains grandchildtitle %} active-sale{% endif %}">
                                                                 <a href="{{ grandchildlink.url }}" class="site-nav-link m-zero link link--text focus-inset link-effect caption-large"{% if grandchildlink.current %} aria-current="page"{% endif %}>
@@ -365,6 +386,9 @@
                         {% else %}
                             <div class="menu-dropdown__column menu-dropdown__column-{{ column }} w-auto">
                                 {%- for childlink in link.links -%}
+                                {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+                                {%- assign mm_child_show = mm_child_show | strip -%}
+                                {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
                                     {% assign childtitle = childlink.title | escape | downcase | handle %}
                                     <div class="dropdown site-nav{% if show_label_blink %} menu-lv-blink{% endif %}">
                                         {% case forloop.index  %}
@@ -462,6 +486,9 @@
                                                     <div class="nav-title-mobile text-center"><span class="icon-dropdown">{% render 'icon-arrow-nav' %}</span> {{ childlink.title | escape }}</div>
                                                     <ul class="list-unstyled">
                                                         {%- for grandchildlink in childlink.links -%}
+                                                        {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+                                                        {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+                                                        {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
                                                             {% assign grandchildtitle = grandchildlink.title | escape | downcase | handle %}
                                                             <li class="site-nav-item text-left{% if sale_item_lv3 contains grandchildtitle %} active-sale{% endif %}">
                                                                 <a href="{{ grandchildlink.url }}" class="site-nav-link m-zero link link--text focus-inset link-effect caption-large"{% if grandchildlink.current %} aria-current="page"{% endif %}>
@@ -513,6 +540,9 @@
                                 <div class="menu-dropdown__column menu-dropdown__column-{{ column }} w-auto{% unless show_banner_1 or show_banner_2 or show_banner_3 %} column-full{% endunless %}" data-masonry='{ "itemSelector": "[data-gridItem]", "columnWidth": ".grid-sizer" }'>
                                     <div class="grid-sizer"></div>
                                     {%- for childlink in link.links -%}
+                                    {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+                                    {%- assign mm_child_show = mm_child_show | strip -%}
+                                    {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
                                         {% assign childtitle = childlink.title | escape | downcase | handle %}
                                         <div class="site-nav dropdown{% if show_label_blink %} menu-lv-blink{% endif %}" data-gridItem>
                                             <div class="site-nav-list">
@@ -537,6 +567,9 @@
                                                                 <a href="{{ childlink.url }}" class="site-nav-link m-zero link link-underline link--text focus-inset link-effect caption-large"><span class="text p-relative">{{ 'general.navigation.go_to' | t }} {{ childlink.title | escape }}</span></a>
                                                             </li>
                                                             {%- for grandchildlink in childlink.links -%}
+                                                            {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+                                                            {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+                                                            {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
                                                                 {% assign grandchildtitle = grandchildlink.title | escape | downcase | handle %}
                                                                 <li class="site-nav-item text-left{% if sale_item_lv3 contains grandchildtitle %} active-sale{% endif %}">
                                                                     <a href="{{ grandchildlink.url }}" class="site-nav-link m-zero link link--text focus-inset link-effect caption-large"{% if grandchildlink.current %} aria-current="page"{% endif %}>
@@ -661,6 +694,9 @@
                             <div class="menu-dropdown__column menu-dropdown__column-{{ column }} w-auto{% unless show_banner_1 or show_product %} column-full{% endunless %}{% unless show_product %} no_show_product{% endunless %}{% unless show_banner_1 %} no_show_banner{% endunless %}" data-masonry='{ "itemSelector": "[data-gridItem]", "columnWidth": ".grid-sizer" }'>
                                 <div class="grid-sizer"></div>
                                 {%- for childlink in link.links -%}
+                                {%- capture mm_child_show -%}{% render 'mm-nav-link-visible', link: childlink %}{%- endcapture -%}
+                                {%- assign mm_child_show = mm_child_show | strip -%}
+                                {%- if mm_child_show != '1' -%}{%- continue -%}{%- endif -%}
                                     {%- assign childtitle = childlink.title | escape | downcase | handle -%}
                                     <div class="site-nav dropdown{% if show_label_blink %} menu-lv-blink{% endif %}" data-gridItem>
                                         <div class="site-nav-list">
@@ -683,6 +719,9 @@
                                                     <ul class="list-unstyled">
                                                         <li class="site-nav-item menu-lv-3 text-left navigation_all_mobile d-none"><a href="{{ childlink.url }}" class="site-nav-link m-zero link link-underline link--text focus-inset link-effect caption-large"><span class="text p-relative">{{ 'general.navigation.go_to' | t }} {{ childlink.title | escape }}</span></a></li>
                                                         {%- for grandchildlink in childlink.links -%}
+                                                        {%- capture mm_gchild_show -%}{% render 'mm-nav-link-visible', link: grandchildlink %}{%- endcapture -%}
+                                                        {%- assign mm_gchild_show = mm_gchild_show | strip -%}
+                                                        {%- if mm_gchild_show != '1' -%}{%- continue -%}{%- endif -%}
                                                             {% assign grandchildtitle = grandchildlink.title | escape | downcase | handle %}
                                                             <li class="site-nav-item text-left{% if sale_item_lv3 contains grandchildtitle %} active-sale{% endif %}">
                                                                 <a href="{{ grandchildlink.url }}" class="site-nav-link m-zero link link--text focus-inset link-effect caption-large"{% if grandchildlink.current %} aria-current="page"{% endif %}>
@@ -784,3 +823,4 @@
         </a>
     {%- endif -%}
 </li>
+{%- endif -%}

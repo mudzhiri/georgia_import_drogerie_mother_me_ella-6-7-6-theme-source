@@ -1,0 +1,46 @@
+{%- comment -%}
+  MM-003 — distinguish a genuinely empty collection from a filtered zero-results state.
+
+  Accepts: collection (optional; defaults to global collection)
+{%- endcomment -%}
+{%- liquid
+  assign mm_col = collection
+  if mm_empty_collection != blank
+    assign mm_col = mm_empty_collection
+  endif
+
+  assign mm_all_url = routes.all_products_collection_url
+  if mm_all_url == blank and collections.all != blank
+    assign mm_all_url = collections.all.url
+  endif
+
+  assign mm_genuine_empty = false
+  if mm_col != blank and mm_col.all_products_count == 0
+    assign mm_genuine_empty = true
+  endif
+-%}
+{%- if mm_genuine_empty -%}
+  <div class="mm-collection-empty" role="status" data-mm-collection-empty="genuine">
+    <h2 class="mm-collection-empty__title title">
+      {{ 'sections.collection_template.empty_collection_title' | t }}
+    </h2>
+    <p class="mm-collection-empty__text">
+      {{ 'sections.collection_template.empty_collection_text' | t }}
+    </p>
+    {%- if mm_all_url != blank -%}
+      <p class="mm-collection-empty__actions">
+        <a class="button button--primary mm-collection-empty__cta" href="{{ mm_all_url }}">
+          {{ 'sections.collection_template.empty_collection_cta' | t }}
+        </a>
+      </p>
+    {%- endif -%}
+  </div>
+{%- else -%}
+  <div class="mm-collection-empty mm-collection-empty--filtered" role="status" data-mm-collection-empty="filtered">
+    <h2 class="title">
+      {{ 'sections.collection_template.empty' | t }}
+      <br>
+      {{ 'sections.collection_template.use_fewer_filters_html' | t: link: mm_col.url, class: 'link-underline link' }}
+    </h2>
+  </div>
+{%- endif -%}

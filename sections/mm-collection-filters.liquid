@@ -370,20 +370,26 @@
     {%- endif -%}
 
     {%- if results_count == 0 -%}
-      <div class="mm-filters__empty" role="status" data-mm-filters-empty>
-        <p style="margin:0 0 8px;">
+      {%- if is_search == false and collection != blank and collection.all_products_count == 0 -%}
+        <div class="mm-filters__empty" role="status" data-mm-filters-empty data-mm-collection-empty="genuine">
+          {% render 'mm-collection-empty-state', mm_empty_collection: collection %}
+        </div>
+      {%- else -%}
+        <div class="mm-filters__empty" role="status" data-mm-filters-empty data-mm-collection-empty="filtered">
+          <p style="margin:0 0 8px;">
+            {%- if total_active > 0 -%}
+              {{ 'sections.collection_template.empty_with_filters' | t }}
+            {%- else -%}
+              {{ 'sections.collection_template.empty' | t }}
+            {%- endif -%}
+          </p>
           {%- if total_active > 0 -%}
-            {{ 'sections.collection_template.empty_with_filters' | t }}
-          {%- else -%}
-            {{ 'sections.collection_template.empty' | t }}
+            <a class="mm-filters__reset" href="{{ clear_url }}">
+              {{ 'sections.collection_template.reset_filters' | t }}
+            </a>
           {%- endif -%}
-        </p>
-        {%- if total_active > 0 -%}
-          <a class="mm-filters__reset" href="{{ clear_url }}">
-            {{ 'sections.collection_template.reset_filters' | t }}
-          </a>
-        {%- endif -%}
-      </div>
+        </div>
+      {%- endif -%}
     {%- endif -%}
   </div>
 

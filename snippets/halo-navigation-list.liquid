@@ -104,6 +104,9 @@
                 endcase
             endfor
         -%}
+        {%- capture mm_top_show -%}{% render 'mm-nav-link-visible', link: link %}{%- endcapture -%}
+        {%- assign mm_top_show = mm_top_show | strip -%}
+        {%- if mm_top_show != '1' -%}{%- continue -%}{%- endif -%}
         {%- if check_menu -%}
             {% render 'halo-megamenu'
                 container: container,
