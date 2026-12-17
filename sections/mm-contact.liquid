@@ -32,19 +32,9 @@
     endif
   endif
 
-  assign has_address = false
-  assign address_blob = ''
-  if shop.address != blank
-    if shop.address.address1 != blank or shop.address.address2 != blank or shop.address.city != blank or shop.address.company != blank or shop.address.zip != blank
-      assign address_blob = shop.address.company | append: ' ' | append: shop.address.address1 | append: ' ' | append: shop.address.address2 | append: ' ' | append: shop.address.city | append: ' ' | append: shop.address.zip | append: ' ' | append: shop.address.country
-      assign address_down = address_blob | downcase
-      if address_down contains 'san francisco' or address_down contains 'market street' or address_down contains 'divamus' or address_down contains "ella's garden" or address_down contains 'ellas garden' or address_down contains 'city name'
-        assign has_address = false
-      else
-        assign has_address = true
-      endif
-    endif
-  endif
+  comment
+    Do not show shop.address on the contact page (same privacy rule as footer).
+  endcomment
 
   assign facebook_url = section.settings.facebook_url | strip
   if facebook_url == blank
@@ -55,7 +45,7 @@
   endunless
 
   assign has_details = false
-  if contact_email != blank or contact_phone != blank or has_address or facebook_url != blank
+  if contact_email != blank or contact_phone != blank or facebook_url != blank
     assign has_details = true
   endif
 
@@ -149,37 +139,6 @@
                 <a class="mm-contact__value" href="tel:{{ contact_phone | replace: ' ', '' | escape }}">
                   {{ contact_phone | escape }}
                 </a>
-              </li>
-            {%- endif -%}
-            {%- if has_address -%}
-              <li class="mm-contact__item">
-                <span class="mm-contact__label">
-                  <svg class="mm-contact__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path fill="currentColor" d="M12 3a7 7 0 0 1 7 7c0 4.4-5.1 9.7-6.5 11a.8.8 0 0 1-1 0C10.1 19.7 5 14.4 5 10a7 7 0 0 1 7-7Zm0 4.5A2.5 2.5 0 1 0 12 12a2.5 2.5 0 0 0 0-5Z"/>
-                  </svg>
-                  {{ 'templates.contact.info.address' | t }}
-                </span>
-                <span class="mm-contact__value mm-contact__value--address">
-                  {%- if shop.address.company != blank -%}
-                    <span class="mm-contact__address-line">{{ shop.address.company | escape }}</span>
-                  {%- endif -%}
-                  {%- if shop.address.address1 != blank -%}
-                    <span class="mm-contact__address-line">{{ shop.address.address1 | escape }}</span>
-                  {%- endif -%}
-                  {%- if shop.address.address2 != blank -%}
-                    <span class="mm-contact__address-line">{{ shop.address.address2 | escape }}</span>
-                  {%- endif -%}
-                  {%- if shop.address.city != blank or shop.address.zip != blank -%}
-                    <span class="mm-contact__address-line">
-                      {%- if shop.address.zip != blank -%}{{ shop.address.zip | escape }} {% endif -%}
-                      {%- if shop.address.city != blank -%}{{ shop.address.city | escape }}{%- endif -%}
-                    </span>
-                  {%- endif -%}
-                  {%- if shop.address.country != blank -%}
-                    <span class="mm-contact__address-line">{{ shop.address.country | escape }}</span>
-                  {%- endif -%}
-                </span>
-                <p class="mm-contact__hint">{{ 'templates.contact.info.address_note' | t }}</p>
               </li>
             {%- endif -%}
             <li class="mm-contact__item">
