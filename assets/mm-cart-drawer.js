@@ -234,7 +234,8 @@
       el.prepend(live);
     }
     lockScroll();
-    window.requestAnimationFrame(function () {
+    // Wait for CSS visibility/transform after cart-sidebar-show (matches MM-009 menu timing)
+    window.setTimeout(function () {
       const focusTarget = closeBtn || getFocusable(el)[0] || el;
       if (focusTarget && typeof focusTarget.focus === 'function') {
         try {
@@ -243,7 +244,7 @@
           focusTarget.focus();
         }
       }
-    });
+    }, 40);
   }
 
   function onClose() {
