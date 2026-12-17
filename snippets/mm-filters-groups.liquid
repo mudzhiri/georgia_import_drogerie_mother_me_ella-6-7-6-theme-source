@@ -10,7 +10,14 @@
     assign is_availability = false
     assign is_vendor = false
     assign is_product_type = false
+    assign is_taxonomy_category = false
     assign is_age = false
+
+    # Hide taxonomy category (filter.p.t.category): English values.
+    # Georgian types: enable Product type in Search & Discovery.
+    if filter_param contains '.t.category' or filter_param contains 't.category'
+      assign is_taxonomy_category = true
+    endif
 
     if filter_param contains 'availability' or filter.label == 'Availability'
       assign is_availability = true
@@ -18,7 +25,7 @@
     elsif filter_param contains 'vendor' or filter.label == 'Brand' or filter.label == 'Vendor' or filter.label == 'ბრენდი'
       assign is_vendor = true
       assign filter_label = 'sections.collection_template.filter_brand' | t
-    elsif filter_param contains 'product_type' or filter_param contains 'product-type' or filter.label == 'Product type' or filter.label == 'Type' or filter.label == 'კატეგორია' or filter.label == 'პროდუქტის სახეობა'
+    elsif filter_param contains 'product_type' or filter_param contains 'product-type' or filter.label == 'Product type' or filter.label == 'Type' or filter.label == 'პროდუქტის სახეობა' or filter.label == 'პროდუქტის ტიპი'
       assign is_product_type = true
       assign filter_label = 'sections.collection_template.filter_product_type' | t
     elsif filter_param contains 'age' or filter.label == 'Age' or filter.label == 'ასაკი' or filter.label contains 'ასაკ'
@@ -34,12 +41,15 @@
     assign sorted_values = filter.values
 
     if filter.type == 'list' or filter.type == 'boolean'
-      if is_vendor
+      if is_vendor or is_product_type
         assign sorted_values = filter.values | sort: 'label'
       endif
     endif
 
-    if filter.type == 'price_range'
+    if is_taxonomy_category
+      # Never expose English taxonomy categories as customer filter values.
+      assign show_filter_group = false
+    elsif filter.type == 'price_range'
       if filter.range_max != blank
         assign show_filter_group = true
       endif

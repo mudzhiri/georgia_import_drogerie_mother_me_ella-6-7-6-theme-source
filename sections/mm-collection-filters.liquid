@@ -58,6 +58,10 @@
 
   assign total_active = 0
   for filter in filter_list
+    assign mm_count_param = filter.param_name | downcase
+    if mm_count_param contains 't.category'
+      continue
+    endif
     if filter.type == 'price_range'
       if filter.min_value.value != nil or filter.max_value.value != nil
         assign total_active = total_active | plus: 1
@@ -276,6 +280,9 @@
           {%- liquid
             assign chip_param = filter.param_name | downcase
           -%}
+          {%- if chip_param contains 't.category' -%}
+            {%- continue -%}
+          {%- endif -%}
           {%- for value in filter.active_values -%}
             {%- liquid
               assign chip_label = value.label
