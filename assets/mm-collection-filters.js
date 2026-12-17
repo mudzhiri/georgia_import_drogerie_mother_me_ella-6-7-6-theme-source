@@ -209,6 +209,7 @@
       this.filtersSectionId = rootEl.getAttribute('data-mm-section-id');
       this.requestId = 0;
       this.abort = null;
+      this.pendingRetryUrl = null;
       this.lastFocus = null;
       this.focusTrapHandler = null;
       this.panelSnapshot = null;
@@ -357,9 +358,9 @@
       const retryBtn = this.root.querySelector('[data-mm-filters-retry]');
       if (retryBtn) {
         retryBtn.addEventListener('click', () => {
-          const err = this.root.querySelector('[data-mm-filters-error]');
-          if (err) err.hidden = true;
-          this.navigate(new URL(window.location.href), { push: false, source: 'retry' });
+          this.hideError();
+          const target = this.pendingRetryUrl || new URL(window.location.href);
+          this.navigate(target, { push: false, source: 'retry' });
         });
       }
 
@@ -539,6 +540,29 @@
       if (this.openBtn) this.openBtn.setAttribute('aria-busy', isLoading ? 'true' : 'false');
     }
 
+    hideError() {
+      const errEl = this.root.querySelector('[data-mm-filters-error]');
+      if (errEl) errEl.hidden = true;
+    }
+
+    showError(url) {
+      this.pendingRetryUrl = url instanceof URL ? url : new URL(String(url), window.location.origin);
+      const errEl = this.root.querySelector('[data-mm-filters-error]');
+      if (!errEl) return;
+      errEl.hidden = false;
+      try {
+        const reduceMotion =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        errEl.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      } catch (e) {}
+      const retry = errEl.querySelector('[data-mm-filters-retry]');
+      if (retry && typeof retry.focus === 'function') {
+        try {
+          retry.focus();
+        } catch (e) {}
+      }
+    }
+
     async navigate(url, { push = true, source = '' } = {}) {
       if (!(url instanceof URL)) url = new URL(String(url), window.location.origin);
 
@@ -559,6 +583,7 @@
       if (this.abort) this.abort.abort();
       this.abort = new AbortController();
       const currentRequest = ++this.requestId;
+      this.hideError();
       this.setLoading(true);
 
       const fetchUrl = new URL(url.toString());
@@ -611,8 +636,10 @@
         );
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        // Section Rendering unavailable/failed → native full navigation keeps filters usable.
-        window.location.assign(url.toString());
+        // Keep current DOM; surface retry UI instead of hard-reload (markup already exists).
+        if (currentRequest === this.requestId) {
+          this.showError(url);
+        }
         return;
       } finally {
         if (currentRequest === this.requestId) {
