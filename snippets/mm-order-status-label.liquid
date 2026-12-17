@@ -1,0 +1,30 @@
+{%- comment -%}
+  MM-008 — map Shopify financial/fulfillment state to Georgian status copy.
+  mode: 'payment' | 'fulfillment'
+  Requires: order
+  Does not invent paid/processing; falls back to Shopify native labels.
+{%- endcomment -%}
+{%- liquid
+  assign mode = mode | default: 'payment'
+  assign mm_label = ''
+
+  if mode == 'payment'
+    case order.financial_status
+      when 'pending', 'authorized'
+        assign mm_label = 'sections.cart.mm_payment_status_awaiting' | t
+      when 'paid'
+        assign mm_label = 'sections.cart.mm_payment_status_paid' | t
+      else
+        assign mm_label = order.financial_status_label
+    endcase
+  elsif mode == 'fulfillment'
+    if order.financial_status == 'paid' and order.fulfillment_status == 'unfulfilled'
+      assign mm_label = 'sections.cart.mm_payment_status_processing' | t
+    elsif order.financial_status == 'paid' and order.fulfillment_status == 'partial'
+      assign mm_label = 'sections.cart.mm_payment_status_processing' | t
+    else
+      assign mm_label = order.fulfillment_status_label
+    endif
+  endif
+-%}
+{{- mm_label -}}

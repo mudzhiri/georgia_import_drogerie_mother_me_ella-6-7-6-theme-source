@@ -521,6 +521,13 @@ body.mm-theme-preview #halo-cart-sidebar.halo-cart-sidebar {
   overflow-wrap: anywhere;
 }
 
+#halo-cart-sidebar .mm-cart-cost-note__payment-status {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--mm-primary, #214d43);
+  font-weight: 600;
+}
+
 #halo-cart-sidebar .mm-cart-cost-note p:last-child {
   margin-bottom: 0;
 }

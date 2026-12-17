@@ -297,7 +297,7 @@
                             <div class="text-left">
                                 <p>
                                     <strong>{{ 'customer.order.payment_status' | t }}:</strong>
-                                    {{ order.financial_status_label }}
+                                    {% render 'mm-order-status-label', order: order, mode: 'payment' %}
                                 </p>
                                 <address>
                                     {{ order.billing_address | format_address }}
@@ -313,7 +313,7 @@
                             <div class="text-left">
                                 <p>
                                     <strong>{{ 'customer.order.fulfillment_status' | t }}:</strong>
-                                    {{ order.fulfillment_status_label }}
+                                    {% render 'mm-order-status-label', order: order, mode: 'fulfillment' %}
                                 </p>
                                 {%- comment -%}
                                   MM-007.4: Pickup orders often store the warehouse location as
