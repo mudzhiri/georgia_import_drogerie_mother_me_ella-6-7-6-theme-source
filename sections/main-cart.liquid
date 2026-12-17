@@ -292,11 +292,11 @@
                                                                               {%- endif -%}
                                                                             </div>
                                                                         {%- endif -%}
-                                                                        <cart-update-quantity data-product="{{ item.product_id }}" class="cart-item-qty">
-                                                                            <label class="form-label hiddenLabels" for="upsell-update-{{ item.id }}">{{ 'products.product.quantity.label' | t }}</label>
-                                                                            <a href="javascript:void(0)" data-minus-quantity-cart="" class="minus btn-quantity"></a>
-                                                                            <input class="form-input quantity cart-item-qty-input" name="quantity" id="upsell-update-{{ item.id }}" data-qtt-id1="quantity{{ item.id }}" value="{{ item.quantity }}" type="number"{% if item.variant.inventory_management != null and item.variant.inventory_quantity > 0 %} data-inventory-quantity="{{ item.variant.inventory_quantity }}"{% endif %} data-cart-quantity data-cart-quantity-id="{{ item.id }}" data-line="{{ item.key }}" data-index="{{ item.index | plus: 1 }}"/>
-                                                                            <a href="javascript:void(0)" data-plus-quantity-cart="" class="plus btn-quantity"></a>
+                                                                        <cart-update-quantity data-product="{{ item.product_id }}" data-variant="{{ item.variant.id }}" class="cart-item-qty">
+                                                                            <label class="form-label hiddenLabels" for="cart-qty-m-{{ item.id }}">{{ 'products.product.quantity.label' | t }}</label>
+                                                                            <a href="javascript:void(0)" data-minus-quantity-cart="" class="minus btn-quantity" role="button" aria-label="{{ 'products.product.quantity.decrease' | t: product: item.product.title }}"></a>
+                                                                            <input class="form-input quantity cart-item-qty-input" name="quantity" id="cart-qty-m-{{ item.id }}" data-qtt-id1="quantity{{ item.id }}" value="{{ item.quantity }}" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*"{% if item.variant.inventory_management != null and item.variant.inventory_quantity > 0 %} max="{{ item.variant.inventory_quantity }}" data-inventory-quantity="{{ item.variant.inventory_quantity }}"{% endif %} data-cart-quantity data-cart-quantity-id="{{ item.id }}" data-line="{{ item.key }}" data-index="{{ item.index | plus: 1 }}" data-mm-last-confirmed="{{ item.quantity }}"/>
+                                                                            <a href="javascript:void(0)" data-plus-quantity-cart="" class="plus btn-quantity" role="button" aria-label="{{ 'products.product.quantity.increase' | t: product: item.product.title }}"></a>
                                                                         </cart-update-quantity>
                                                                     {%- if has_qty_rules or has_vol_pricing -%}
                                                                     </quantity-popover>
@@ -424,10 +424,10 @@
                                                         </div>
                                                     {%- endif -%}
                                                     <cart-update-quantity class="cart-item-qty" data-product="{{ item.product_id }}" data-variant="{{ item.variant.id }}">
-                                                        <label class="form-label hiddenLabels" for="upsell-update-{{ item.id }}">{{ 'products.product.quantity.label' | t }}</label>
-                                                        <a href="javascript:void(0)" data-minus-quantity-cart="" class="minus btn-quantity"></a>
-                                                        <input class="form-input quantity cart-item-qty-input" name="quantity" id="upsell-update-{{ item.id }}" data-qtt-id1="quantity{{ item.id }}" value="{{ item.quantity }}" type="number"{% if item.variant.inventory_management != null and item.variant.inventory_quantity > 0 %} data-inventory-quantity="{{ item.variant.inventory_quantity }}"{% endif %} data-cart-quantity data-cart-quantity-id="{{ item.id }}" data-line="{{ item.key }}" data-index="{{ item.index | plus: 1 }}"/>
-                                                        <a href="javascript:void(0)" data-plus-quantity-cart="" class="plus btn-quantity"></a>
+                                                        <label class="form-label hiddenLabels" for="cart-qty-{{ item.id }}">{{ 'products.product.quantity.label' | t }}</label>
+                                                        <a href="javascript:void(0)" data-minus-quantity-cart="" class="minus btn-quantity" role="button" aria-label="{{ 'products.product.quantity.decrease' | t: product: item.product.title }}"></a>
+                                                        <input class="form-input quantity cart-item-qty-input" name="quantity" id="cart-qty-{{ item.id }}" data-qtt-id1="quantity{{ item.id }}" value="{{ item.quantity }}" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*"{% if item.variant.inventory_management != null and item.variant.inventory_quantity > 0 %} max="{{ item.variant.inventory_quantity }}" data-inventory-quantity="{{ item.variant.inventory_quantity }}"{% endif %} data-cart-quantity data-cart-quantity-id="{{ item.id }}" data-line="{{ item.key }}" data-index="{{ item.index | plus: 1 }}" data-mm-last-confirmed="{{ item.quantity }}"/>
+                                                        <a href="javascript:void(0)" data-plus-quantity-cart="" class="plus btn-quantity" role="button" aria-label="{{ 'products.product.quantity.increase' | t: product: item.product.title }}"></a>
                                                     </cart-update-quantity>
                                                 {%- if has_qty_rules or has_vol_pricing -%}
                                                 </quantity-popover>
@@ -620,8 +620,16 @@
     @media (max-width: 1024px) {#CartSection-{{ section.id }} .cart-container {padding-top: {{ padding_top_tablet }};padding-bottom: {{ padding_bottom_tablet }}}}
     @media (max-width: 550px) {#CartSection-{{ section.id }} .cart-container {padding-top: {{ padding_top_mobile }};padding-bottom: {{ padding_bottom_mobile }}}}
 </style>
+<script>
+  window.mmProductQuantityI18n = window.mmProductQuantityI18n || {
+    invalid: {{ 'products.product.quantity.invalid_integer' | t | json }},
+    min: {{ 'products.product.quantity.min_one' | t | json }},
+    max: {{ 'products.product.quantity.max_available' | t | json }}
+  };
+</script>
 <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'mm-cart-shipping-copy.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'mm-cart-quantity.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'mm-cart-page.js' | asset_url }}" defer="defer"></script>
 {% schema %}
 {

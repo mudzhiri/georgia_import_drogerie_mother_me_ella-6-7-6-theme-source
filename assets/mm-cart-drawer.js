@@ -243,6 +243,11 @@
               ? parsedState.errors
               : (window.cartStrings && window.cartStrings.error) || String(parsedState.errors);
           showItemError(message, itemRow);
+          document.dispatchEvent(
+            new CustomEvent('mm:cart-qty-rejected', {
+              detail: { row: itemRow, message: message, index: line }
+            })
+          );
           syncUpdatingUi();
           flushPending(callback);
           return;

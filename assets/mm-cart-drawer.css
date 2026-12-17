@@ -315,6 +315,28 @@ body.mm-theme-preview #halo-cart-sidebar.halo-cart-sidebar {
   display: none;
 }
 
+#halo-cart-sidebar .mm-qty-error {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--mm-error, #b42318);
+}
+
+#halo-cart-sidebar .mm-qty-error[hidden] {
+  display: none !important;
+}
+
+#halo-cart-sidebar [data-cart-quantity].is-mm-qty-invalid {
+  color: var(--mm-error, #b42318);
+}
+
+#halo-cart-sidebar .btn-quantity.is-mm-qty-disabled,
+#halo-cart-sidebar .btn-quantity[aria-disabled='true'] {
+  opacity: 0.4;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
 #halo-cart-sidebar .previewCartTool,
 #halo-cart-sidebar .popup-toolDowns {
   flex: 0 0 auto;
