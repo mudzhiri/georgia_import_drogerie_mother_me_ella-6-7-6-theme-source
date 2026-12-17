@@ -1,6 +1,8 @@
+/* MM-009: closed drawer must not stay visibility:visible (focusable off-screen). */
 .halo-sidebar.halo-sidebar_menu {
     opacity: 1;
-    visibility: visible;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .menu_open {
@@ -15,6 +17,7 @@
 .menu_open .halo-sidebar.halo-sidebar_menu {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
     transform: translate3d(0, 0, 0);
 }
 

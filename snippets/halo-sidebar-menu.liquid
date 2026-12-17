@@ -1,10 +1,16 @@
-<div class="halo-sidebar halo-sidebar-left halo-sidebar_menu {% if settings.mobile_menu == 'custom' %}custom-mobile-menu{% endif %}" id="navigation-mobile">
+<div
+  class="halo-sidebar halo-sidebar-left halo-sidebar_menu {% if settings.mobile_menu == 'custom' %}custom-mobile-menu{% endif %}"
+  id="navigation-mobile"
+  aria-hidden="true"
+  inert
+  data-mm-menu-label="{{ 'general.common.menu' | t | escape }}"
+>
     <div class="halo-sidebar-wrapper custom-scrollbar">
       {%- if settings.mobile_menu == 'default' -%}
         <div class="site-nav-mobile nav-menu-tab"></div>
         <div class="site-nav-mobile nav" data-navigation-mobile>
           <div class="menu-heading-mobile halo-sidebar-header">
-            <span class="title">{{ 'general.common.menu' | t }}</span>
+            <span class="title" id="mm-mobile-nav-title">{{ 'general.common.menu' | t }}</span>
             <button type="button" class="halo-sidebar-close" data-menu-close-sidebar aria-label="{{ 'general.common.close' | t }}">{% render 'icon-close' %}{{ 'general.common.close' | t }}</button>
           </div>
           <div class="mm-drawer-lang" data-mm-lang-slot>
