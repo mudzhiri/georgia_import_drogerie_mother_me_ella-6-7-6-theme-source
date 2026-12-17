@@ -12,7 +12,9 @@
 <script src="{{ 'mm-product-gallery.js' | asset_url }}" defer></script>
 <script>
   window.mmProductQuantityI18n = {
-    invalid: {{ 'products.product.quantity.invalid_integer' | t | json }}
+    invalid: {{ 'products.product.quantity.invalid_integer' | t | json }},
+    min: {{ 'products.product.quantity.min_one' | t | json }},
+    max: {{ 'products.product.quantity.max_available' | t | json }}
   };
 </script>
 <script src="{{ 'mm-product-quantity.js' | asset_url }}" defer></script>
