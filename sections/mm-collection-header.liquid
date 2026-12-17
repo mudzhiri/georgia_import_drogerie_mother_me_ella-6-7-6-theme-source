@@ -23,9 +23,20 @@
     assign has_description = true
   endif
 
-  assign has_subnav = false
+  assign mm_subnav_visible = 0
   if submenu != blank and submenu.links.size > 0
-    assign has_subnav = true
+    for link in submenu.links
+      if link.url == blank or link.url == '#'
+        continue
+      endif
+      capture mm_chip_show
+        render 'mm-nav-link-visible', link: link
+      endcapture
+      assign mm_chip_show = mm_chip_show | strip
+      if mm_chip_show == '1'
+        assign mm_subnav_visible = mm_subnav_visible | plus: 1
+      endif
+    endfor
   endif
 -%}
 
@@ -59,20 +70,22 @@
       </div>
     {%- endif -%}
 
-    {%- if has_subnav -%}
+    {%- if mm_subnav_visible > 0 -%}
       <ul class="mm-collection-header__subnav" role="list">
         {%- for link in submenu.links -%}
-          {%- if link.url != blank and link.url != '#' -%}
-            <li>
-              <a
-                class="mm-collection-header__chip"
-                href="{{ link.url }}"
-                {% if link.active or link.child_active %}aria-current="page"{% endif %}
-              >
-                {{ link.title | escape }}
-              </a>
-            </li>
-          {%- endif -%}
+          {%- if link.url == blank or link.url == '#' -%}{%- continue -%}{%- endif -%}
+          {%- capture mm_chip_show -%}{% render 'mm-nav-link-visible', link: link %}{%- endcapture -%}
+          {%- assign mm_chip_show = mm_chip_show | strip -%}
+          {%- if mm_chip_show != '1' -%}{%- continue -%}{%- endif -%}
+          <li>
+            <a
+              class="mm-collection-header__chip"
+              href="{{ link.url }}"
+              {% if link.active or link.child_active %}aria-current="page"{% endif %}
+            >
+              {{ link.title | escape }}
+            </a>
+          </li>
         {%- endfor -%}
       </ul>
     {%- endif -%}

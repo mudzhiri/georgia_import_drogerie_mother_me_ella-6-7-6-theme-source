@@ -369,12 +369,18 @@
       </ul>
     {%- endif -%}
 
+    {%- comment -%}
+      MM-003.1: genuine empty-state is owned by the product grid (mm-collection-empty-state).
+      Filters only show the filtered zero-results message to avoid a duplicated empty block + CTA.
+    {%- endcomment -%}
     {%- if results_count == 0 -%}
-      {%- if is_search == false and collection != blank and collection.all_products_count == 0 -%}
-        <div class="mm-filters__empty" role="status" data-mm-filters-empty data-mm-collection-empty="genuine">
-          {% render 'mm-collection-empty-state', mm_empty_collection: collection %}
-        </div>
-      {%- else -%}
+      {%- liquid
+        assign mm_filters_show_empty = true
+        if is_search == false and collection != blank and collection.all_products_count == 0
+          assign mm_filters_show_empty = false
+        endif
+      -%}
+      {%- if mm_filters_show_empty -%}
         <div class="mm-filters__empty" role="status" data-mm-filters-empty data-mm-collection-empty="filtered">
           <p style="margin:0 0 8px;">
             {%- if total_active > 0 -%}
