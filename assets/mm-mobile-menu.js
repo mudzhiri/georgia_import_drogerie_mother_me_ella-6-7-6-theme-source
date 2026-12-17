@@ -15,9 +15,65 @@
 
   function focusableIn(root) {
     if (!root) return [];
-    return [...root.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
-      (el) => !el.hasAttribute('disabled') && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'
-    );
+    return [...root.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => {
+      if (el.hasAttribute('disabled')) return false;
+      if (el.closest('[inert]')) return false;
+      let node = el;
+      while (node && node !== root) {
+        if (node.getAttribute && node.getAttribute('aria-hidden') === 'true') return false;
+        if (node.hasAttribute && node.hasAttribute('hidden')) return false;
+        const nodeStyle = getComputedStyle(node);
+        if (nodeStyle.display === 'none' || nodeStyle.visibility === 'hidden') return false;
+        node = node.parentElement;
+      }
+      const style = getComputedStyle(el);
+      if (style.visibility === 'hidden' || style.display === 'none') return false;
+      // Closed accordion panels use display:none; offsetParent is null for those.
+      if (el.offsetParent === null && style.position !== 'fixed') return false;
+      return true;
+    });
+  }
+
+  function setDrawerInert(root, inert) {
+    if (!root) return;
+    try {
+      root.inert = !!inert;
+    } catch (_) {
+      if (inert) root.setAttribute('inert', '');
+      else root.removeAttribute('inert');
+    }
+  }
+
+  function bindDialogName(root) {
+    if (!root) return;
+    let title = root.querySelector('#mm-mobile-nav-title, .menu-heading-mobile .title');
+    if (title) {
+      if (!title.id) title.id = 'mm-mobile-nav-title';
+      root.setAttribute('aria-labelledby', title.id);
+      root.removeAttribute('aria-label');
+    } else {
+      root.removeAttribute('aria-labelledby');
+      root.setAttribute('aria-label', root.dataset.mmMenuLabel || 'მენიუ');
+    }
+  }
+
+  function applyClosedA11y(root) {
+    if (!root) return;
+    root.setAttribute('aria-hidden', 'true');
+    root.removeAttribute('aria-modal');
+    root.removeAttribute('role');
+    root.removeAttribute('aria-labelledby');
+    root.removeAttribute('aria-label');
+    setDrawerInert(root, true);
+  }
+
+  function applyOpenA11y(root) {
+    if (!root) return;
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-hidden', 'false');
+    bindDialogName(root);
+    setDrawerInert(root, false);
   }
 
   function resetAccordions() {
@@ -48,9 +104,7 @@
     if (!root) return;
     if (window.mmA11yOverlays) window.mmA11yOverlays.closeOthers('menu');
     document.dispatchEvent(new CustomEvent('mm:overlay-open', { detail: { which: 'menu' } }));
-    root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-hidden', 'false');
+    applyOpenA11y(root);
     document.body.style.overflow = 'hidden';
     document.body.style.touchAction = 'none';
     syncToggleAria();
@@ -63,17 +117,14 @@
 
   function onClosed() {
     const root = drawer();
-    if (root) {
-      root.removeAttribute('aria-modal');
-      root.setAttribute('aria-hidden', 'true');
-    }
+    applyClosedA11y(root);
     document.body.style.removeProperty('overflow');
     document.body.style.removeProperty('touch-action');
     document.dispatchEvent(new CustomEvent('mm:overlay-close', { detail: { which: 'menu' } }));
     resetAccordions();
     syncToggleAria();
     const btn = toggleBtn();
-    if (btn) {
+    if (btn && MQ.matches) {
       window.setTimeout(() => btn.focus(), 30);
     }
   }
@@ -245,7 +296,12 @@
 
   function init() {
     const btn = toggleBtn();
-    if (btn) syncToggleAria();
+    if (btn) {
+      syncToggleAria();
+      if (!btn.getAttribute('aria-label')) {
+        btn.setAttribute('aria-label', drawer()?.dataset.mmMenuLabel || 'მენიუ');
+      }
+    }
     const closeBtns = document.querySelectorAll('#navigation-mobile [data-menu-close-sidebar]');
     closeBtns.forEach((el) => {
       if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'დახურვა');
@@ -255,11 +311,35 @@
     wasOpen = isOpen();
     bodyObserver.disconnect();
     bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    if (wasOpen) onOpened();
+    if (wasOpen) {
+      onOpened();
+    } else {
+      applyClosedA11y(drawer());
+      syncToggleAria();
+    }
   }
 
-  MQ.addEventListener?.('change', () => {
-    if (MQ.matches) enhanceMobileToggles();
+  function onViewportChange() {
+    if (!MQ.matches && isOpen()) {
+      closeMenu();
+    }
+    if (!MQ.matches) {
+      applyClosedA11y(drawer());
+      document.body.style.removeProperty('overflow');
+      document.body.style.removeProperty('touch-action');
+      if (window.mmA11yOverlays) window.mmA11yOverlays.clearInert();
+      syncToggleAria();
+    } else {
+      enhanceMobileToggles();
+      if (!isOpen()) applyClosedA11y(drawer());
+    }
+  }
+
+  MQ.addEventListener?.('change', onViewportChange);
+
+  window.addEventListener('pagehide', () => {
+    if (isOpen()) closeMenu();
+    applyClosedA11y(drawer());
   });
 
   if (document.readyState === 'loading') {
