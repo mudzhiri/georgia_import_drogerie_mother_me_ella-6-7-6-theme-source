@@ -3968,6 +3968,21 @@
                             $cartTotals.find('.cart-total-grandtotal').html(grandTotal);
                             $cartTotals.find('.cart-total-savings').html(savings);
 
+                            // MM-007.3: refresh Tbilisi 6 / free ≥200 shipping copy from section HTML
+                            var shippingInfoHtml = response.find('[data-cart-total] .mm-cart-shipping-info').html();
+                            if (shippingInfoHtml) {
+                                $cartTotals.find('.mm-cart-shipping-info').html(shippingInfoHtml);
+                            }
+                            var $costNote = response.find('[data-cart-total] .mm-cart-cost-note');
+                            if ($costNote.length) {
+                                var $existingNote = $cartTotals.find('.mm-cart-cost-note');
+                                if ($existingNote.length) {
+                                    $existingNote.replaceWith($costNote);
+                                } else {
+                                    $cartTotals.find('.mm-cart-page-notes').html($costNote);
+                                }
+                            }
+
                             if(response.find('.haloCalculatorShipping').length > 0){
                                 var calculatorShipping = response.find('.haloCalculatorShipping');
 

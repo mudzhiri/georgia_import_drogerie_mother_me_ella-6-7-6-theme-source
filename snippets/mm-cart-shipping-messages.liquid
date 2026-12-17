@@ -1,0 +1,81 @@
+{%- comment -%}
+  MOTHER & ME — cart / drawer shipping copy keyed to shippable merchandise subtotal
+  (after discounts, before shipping; excludes requires_shipping == false).
+  mode: 'note' | 'info'
+{%- endcomment -%}
+{%- liquid
+  assign mode = mode | default: 'note'
+  assign note_context = context | default: 'drawer'
+
+  assign mm_shippable_subtotal = 0
+  for item in cart.items
+    if item.requires_shipping
+      assign mm_shippable_subtotal = mm_shippable_subtotal | plus: item.final_line_price
+    endif
+  endfor
+
+  assign mm_tbilisi_threshold = 20000
+  assign mm_tbilisi_rate = 600
+  assign mm_tbilisi_free = false
+  assign mm_tbilisi_remaining = mm_tbilisi_threshold
+
+  if mm_shippable_subtotal >= mm_tbilisi_threshold
+    assign mm_tbilisi_free = true
+    assign mm_tbilisi_remaining = 0
+  else
+    assign mm_tbilisi_remaining = mm_tbilisi_threshold | minus: mm_shippable_subtotal
+  endif
+
+  assign mm_remaining_money = mm_tbilisi_remaining | money
+-%}
+{%- if mode == 'info' -%}
+  <div
+    class="mm-cart-shipping-info__value"
+    data-mm-shipping-info
+    data-mm-shippable-subtotal="{{ mm_shippable_subtotal }}"
+    data-mm-tbilisi-threshold="{{ mm_tbilisi_threshold }}"
+    data-mm-tbilisi-free="{% if mm_tbilisi_free %}true{% else %}false{% endif %}"
+  >
+    {%- if mm_shippable_subtotal == 0 -%}
+      <span class="mm-cart-shipping-info__tbilisi" data-mm-shipping-tbilisi>
+        {{ 'sections.cart.mm_shipping_unknown' | t }}
+      </span>
+    {%- elsif mm_tbilisi_free -%}
+      <span class="mm-cart-shipping-info__tbilisi" data-mm-shipping-tbilisi>
+        {{ 'sections.cart.mm_shipping_tbilisi_info_free' | t }}
+      </span>
+      <span class="mm-cart-shipping-info__hint" data-mm-shipping-hint>
+        {{ 'sections.cart.mm_shipping_regional_hint' | t }}
+      </span>
+    {%- else -%}
+      <span class="mm-cart-shipping-info__tbilisi" data-mm-shipping-tbilisi>
+        {{ 'sections.cart.mm_shipping_tbilisi_info_paid' | t }}
+      </span>
+      <span class="mm-cart-shipping-info__hint" data-mm-shipping-hint>
+        {{ 'sections.cart.mm_shipping_tbilisi_remaining_html' | t: remaining: mm_remaining_money }}
+      </span>
+    {%- endif -%}
+  </div>
+{%- else -%}
+  <div
+    class="mm-cart-cost-note"
+    data-mm-cart-cost-note="{{ note_context | escape }}"
+    data-mm-shippable-subtotal="{{ mm_shippable_subtotal }}"
+    data-mm-tbilisi-threshold="{{ mm_tbilisi_threshold }}"
+    data-mm-tbilisi-rate="{{ mm_tbilisi_rate }}"
+    data-mm-tbilisi-free="{% if mm_tbilisi_free %}true{% else %}false{% endif %}"
+  >
+    <p class="mm-cart-cost-note__shipping" data-mm-shipping-note>
+      {%- if mm_shippable_subtotal == 0 -%}
+        {{ 'sections.cart.mm_shipping_note_digital_only' | t }}
+      {%- elsif mm_tbilisi_free -%}
+        {{ 'sections.cart.mm_shipping_note_free' | t }}
+      {%- else -%}
+        {{ 'sections.cart.mm_shipping_note_below_html' | t: remaining: mm_remaining_money }}
+      {%- endif -%}
+    </p>
+    <p class="mm-cart-cost-note__payment">
+      {{ 'sections.cart.mm_payment_note' | t }}
+    </p>
+  </div>
+{%- endif -%}

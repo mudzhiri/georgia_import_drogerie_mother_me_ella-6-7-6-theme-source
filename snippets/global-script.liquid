@@ -119,6 +119,18 @@
         mm_updating: `{{ 'sections.cart.mm_updating' | t }}`,
         mm_checkout_wait: `{{ 'sections.cart.mm_checkout_wait' | t }}`,
     };
+    window.mmShippingCopy = {
+        threshold: 20000,
+        rate: 600,
+        noteBelow: {{ 'sections.cart.mm_shipping_note_below_html' | t: remaining: '[[remaining]]' | json }},
+        noteFree: {{ 'sections.cart.mm_shipping_note_free' | t | json }},
+        noteDigital: {{ 'sections.cart.mm_shipping_note_digital_only' | t | json }},
+        infoPaid: {{ 'sections.cart.mm_shipping_tbilisi_info_paid' | t | json }},
+        infoFree: {{ 'sections.cart.mm_shipping_tbilisi_info_free' | t | json }},
+        remainingHtml: {{ 'sections.cart.mm_shipping_tbilisi_remaining_html' | t: remaining: '[[remaining]]' | json }},
+        regionalHint: {{ 'sections.cart.mm_shipping_regional_hint' | t | json }},
+        unknown: {{ 'sections.cart.mm_shipping_unknown' | t | json }}
+    };
     window.mmAtcErrorStrings = {
         inventory: {{ 'products.product.atc_error.inventory' | t | json }},
         network: {{ 'products.product.atc_error.network' | t | json }},

@@ -492,8 +492,7 @@
                                     <li class="cart-total cart-total-shipping mm-cart-shipping-info">
                                         <div class="cart-total-label"><span class="text">{{ 'sections.cart.shipping' | t }}</span></div>
                                         <div class="cart-total-value">
-                                          <span class="mm-cart-shipping-info__tbilisi">{{ 'sections.cart.mm_shipping_tbilisi_info' | t }}</span>
-                                          <span class="mm-cart-shipping-info__hint">{{ 'sections.cart.mm_shipping_unknown' | t }}</span>
+                                          {% render 'mm-cart-shipping-info' %}
                                         </div>
                                     </li>
                                     {%- if show_coupon_code -%}
@@ -620,6 +619,7 @@
     @media (max-width: 550px) {#CartSection-{{ section.id }} .cart-container {padding-top: {{ padding_top_mobile }};padding-bottom: {{ padding_bottom_mobile }}}}
 </style>
 <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'mm-cart-shipping-copy.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'mm-cart-page.js' | asset_url }}" defer="defer"></script>
 {% schema %}
 {
