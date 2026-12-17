@@ -1,0 +1,16 @@
+{%- comment -%}
+  Display label for a Shopify filter value (product type, taxonomy, badges).
+  Accepts: raw_label
+  Outputs Georgian when a mapped locale key exists; otherwise the original label.
+{%- endcomment -%}
+{%- liquid
+  assign mm_fv_raw = raw_label | strip
+  assign mm_fv_key = mm_fv_raw | downcase | replace: ' ', '_' | replace: '-', '_' | replace: '/', '_' | replace: '&', 'and'
+  assign mm_fv_tkey = 'sections.collection_template.filter_value_labels.' | append: mm_fv_key
+  assign mm_fv_translated = mm_fv_tkey | t
+  if mm_fv_translated == blank or mm_fv_translated contains 'Translation missing' or mm_fv_translated == mm_fv_tkey
+    echo mm_fv_raw
+  else
+    echo mm_fv_translated
+  endif
+-%}

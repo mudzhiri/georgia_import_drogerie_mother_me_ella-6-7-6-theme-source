@@ -38,13 +38,6 @@
   overflow-wrap: anywhere;
 }
 
-.mm-contact__hint {
-  margin: 8px 0 0;
-  color: var(--mm-contact-text);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
 
 .mm-contact__order-hint {
   margin: 20px 0 0;
@@ -219,16 +212,6 @@ a.mm-contact__value:focus-visible {
   outline: 2px solid #214d43;
   outline-offset: 2px;
   border-radius: 2px;
-}
-
-.mm-contact__value--address {
-  display: grid;
-  gap: 2px;
-  white-space: normal;
-}
-
-.mm-contact__address-line {
-  display: block;
 }
 
 .mm-contact__form {

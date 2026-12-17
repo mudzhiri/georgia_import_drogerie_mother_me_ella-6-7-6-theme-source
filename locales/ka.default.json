@@ -720,7 +720,32 @@
       "filter_all_products": "ყველა პროდუქტი",
       "filter_apply": "გამოყენება",
       "filter_search_brand": "ბრენდის ძებნა",
-      "filter_badges": "პროდუქტის ნიშნები"
+      "filter_badges": "პროდუქტის ნიშნები",
+      "filter_value_labels": {
+        "body_oil": "სხეულის ზეთი",
+        "gift_card": "სასაჩუქრე ბარათი",
+        "gift_cards": "სასაჩუქრე ბარათები",
+        "breast_shields": "მკერდის თავების დამცავი",
+        "pacifiers": "საწოვარა",
+        "pacifiers_and_teethers": "საწოვარა და კბილის სათამაშოები",
+        "nursing_pads_and_shields": "ძუძუთი კვების ბალიშები და დამცავები",
+        "nursing_and_feeding": "ძუძუთი კვება",
+        "baby_health": "ბავშვის ჯანმრთელობა",
+        "skin_care": "კანის მოვლა",
+        "body_care": "სხეულის მოვლა",
+        "face_care": "სახის მოვლა",
+        "cosmetics": "კოსმეტიკა",
+        "personal_care": "პირადი ჰიგიენა",
+        "health_and_beauty": "ჯანმრთელობა და სილამაზე",
+        "baby_and_toddler": "ბავშვი",
+        "newborn": "ახალშობილი",
+        "maternity": "ორსულობა",
+        "deodorants": "დეოდორანტები",
+        "shampoo": "შამპუნი",
+        "bath_and_body": "აბაზანა და სხეული",
+        "toys": "სათამაშოები",
+        "accessories": "აქსესუარები"
+      }
     },
     "collection_list_template": {
       "product_count": "{{ count }} პროდუქტი"
