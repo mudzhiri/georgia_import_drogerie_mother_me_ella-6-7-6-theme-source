@@ -1262,6 +1262,12 @@ html.mm-search-open {
     background: rgba(33, 77, 67, 0.45) !important;
   }
 
+  /* MM-009: closed drawer excluded from hit-testing; open state restores interaction. */
+  body:not(.menu_open) #navigation-mobile.halo-sidebar.halo-sidebar_menu {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
   #navigation-mobile.halo-sidebar.halo-sidebar_menu {
     width: min(85vw, 360px) !important;
     max-width: 360px !important;
@@ -1269,6 +1275,11 @@ html.mm-search-open {
     color: #214d43 !important;
     z-index: 120 !important;
     transition: transform 200ms ease, visibility 200ms ease !important;
+  }
+
+  body.menu_open #navigation-mobile.halo-sidebar.halo-sidebar_menu {
+    visibility: visible !important;
+    pointer-events: auto !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
