@@ -380,6 +380,32 @@ a.mm-contact__value:focus-visible {
   color: #ffffff;
 }
 
+.mm-contact__submit.is-loading,
+.mm-contact__submit:disabled {
+  cursor: wait;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.mm-contact__submit.is-loading .mm-contact__submit-label::before {
+  content: '';
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.55em;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: mm-contact-spin 0.7s linear infinite;
+}
+
+@keyframes mm-contact-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media screen and (min-width: 600px) {
   .mm-contact__submit {
     width: auto;
@@ -396,5 +422,10 @@ a.mm-contact__value:focus-visible {
   .mm-contact__input,
   .mm-contact__submit {
     transition: none;
+  }
+
+  .mm-contact__submit.is-loading .mm-contact__submit-label::before {
+    animation: none;
+    border-color: #ffffff;
   }
 }
