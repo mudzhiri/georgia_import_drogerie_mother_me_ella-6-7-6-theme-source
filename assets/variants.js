@@ -838,8 +838,25 @@ class QuantityInput extends HTMLElement {
     }
 
     onInputChange(event) {
-        event.preventDefault(); 
-        var inputValue = this.input.value;
+        event.preventDefault();
+        // MM-012: positive integers only — never use fractional qty for subtotal/ATC sync
+        var raw = String(this.input.value ?? '').trim();
+        var inputValue;
+        if (raw === '' || !/^\d+$/.test(raw)) {
+            var lastValid = parseInt(this.input.dataset.mmLastValid || '1', 10);
+            inputValue = Number.isFinite(lastValid) && lastValid >= 1 ? lastValid : 1;
+            this.input.value = String(inputValue);
+            this.input.dispatchEvent(new CustomEvent('mm:qty-invalid', { bubbles: true, detail: { restored: inputValue } }));
+        } else {
+            inputValue = parseInt(raw, 10);
+            if (!Number.isFinite(inputValue) || inputValue < 1) {
+                inputValue = 1;
+                this.input.value = String(inputValue);
+            }
+            this.input.dataset.mmLastValid = String(inputValue);
+            this.input.dispatchEvent(new CustomEvent('mm:qty-valid', { bubbles: true, detail: { value: inputValue } }));
+        }
+        inputValue = parseInt(this.input.value, 10);
         var maxValue = parseInt(this.input.dataset.inventoryQuantity);
         var currentId = document.getElementById(`product-form-${this.input.dataset.product}`)?.querySelector('[name="id"]')?.value;
         var saleOutStock  = document.getElementById('product-add-to-cart')?.dataset.available === 'true' || false ;
@@ -941,6 +958,10 @@ class QuantityInput extends HTMLElement {
 
     onButtonClick(event) {
         event.preventDefault();
+        // MM-012: normalize before stepUp/stepDown so decimals never become 2.5 etc.
+        var normalized = parseInt(this.input.value, 10);
+        if (!Number.isFinite(normalized) || normalized < 1) normalized = 1;
+        this.input.value = String(normalized);
         const previousValue = this.input.value;
         
         event.target.name === 'plus' ? this.input.stepUp() : this.input.stepDown();

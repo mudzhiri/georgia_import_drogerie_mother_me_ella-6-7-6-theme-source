@@ -349,12 +349,41 @@
   display: inline-flex;
   align-items: stretch;
   min-height: 44px;
+  position: relative;
+  z-index: 2;
 }
 
 .halo-productView-right .quantity__container .btn-quantity,
 .halo-productView-right .quantity__container .quantity__input {
   min-width: 44px;
   min-height: 44px;
+}
+
+/* MM-012: clear space above sticky buy bar / toolbar so +/- stay tappable */
+@media screen and (max-width: 749px) {
+  .halo-productView-right .productView-quantity,
+  .halo-productView-right quantity-input.productView-quantity {
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+  }
+}
+
+.mm-qty-error {
+  margin: 6px 0 0;
+  max-width: 28rem;
+  font-family: var(--mm-font-sans, 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: #9b2c2c;
+}
+
+.mm-qty-error[hidden] {
+  display: none !important;
+}
+
+.quantity__input.is-mm-qty-invalid {
+  border-color: #9b2c2c !important;
+  outline-color: #9b2c2c;
 }
 
 /* Product total (line) — not cart/shipping total */
