@@ -730,27 +730,42 @@ html.mm-search-open {
   outline-offset: 2px;
 }
 
-/* Cart count badge — hide when empty (no decorative “0”) */
+/*
+  Header cart + wishlist count badges — identical size/position/typography.
+  (Cart was 16px; wishlist inherited Ella ~23px — looked mismatched.)
+*/
 .header__icon--cart .cart-count-bubble,
 .header-mobile .header__icon--cart .cart-count-bubble,
-.cart-icon-bubble .cart-count-bubble {
+.cart-icon-bubble .cart-count-bubble,
+.header__icon--wishlist .wishlist-count-bubble,
+.header-mobile .header__icon--wishlist .wishlist-count-bubble,
+.header-nav-hamburger .header__icon--wishlist .wishlist-count-bubble {
+  box-sizing: border-box !important;
   background: #214d43 !important;
   color: #ffffff !important;
   border: 0 !important;
-  min-width: 16px !important;
-  min-height: 16px !important;
-  height: auto !important;
-  padding: 0 4px !important;
-  border-radius: 999px !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  max-width: 18px !important;
+  max-height: 18px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  top: 4px !important;
+  top: 2px !important;
   right: 2px !important;
   left: auto !important;
   bottom: auto !important;
   transform: none !important;
   box-shadow: none !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
 }
 
 .header__icon--cart .cart-count-bubble:has([data-cart-count="0"]),
@@ -761,19 +776,32 @@ html.mm-search-open {
   display: none !important;
 }
 
-.header__icon--cart .cart-count-bubble .text,
-.header-mobile .header__icon--cart .cart-count-bubble .text,
-.cart-icon-bubble .cart-count-bubble .text {
-  color: #ffffff !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  line-height: 1 !important;
+.header__icon--wishlist .wishlist-count-bubble:has([data-wishlist-count="0"]),
+.header-mobile .header__icon--wishlist .wishlist-count-bubble:has([data-wishlist-count="0"]),
+.header-nav-hamburger .header__icon--wishlist .wishlist-count-bubble:has([data-wishlist-count="0"]),
+.header__icon--wishlist .wishlist-count-bubble:empty,
+.header-mobile .header__icon--wishlist .wishlist-count-bubble:empty {
+  display: none !important;
 }
 
-.wishlist-count-bubble {
-  background: var(--mm-ink) !important;
-  color: #fff !important;
-  border: 0 !important;
+.header__icon--cart .cart-count-bubble .text,
+.header-mobile .header__icon--cart .cart-count-bubble .text,
+.cart-icon-bubble .cart-count-bubble .text,
+.header__icon--wishlist .wishlist-count-bubble .text,
+.header-mobile .header__icon--wishlist .wishlist-count-bubble .text,
+.header-nav-hamburger .header__icon--wishlist .wishlist-count-bubble .text {
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 /* Mobile menu account — same outline treatment */
