@@ -21,12 +21,15 @@
 			type="number"
 			name="quantity"
 			min="1"
+			step="1"
 			value="1"
 			inputmode="numeric"
 			pattern="[0-9]*"
 			id="quantity-{{ product.id }}{%- if quantity_stt > 1 -%}-{{ quantity_stt }}{%- endif -%}"
 			data-product="{{ product.id }}"
 			data-price="{{ current_variant.price }}"
+			data-mm-last-valid="1"
+			aria-describedby="quantity-{{ product.id }}{%- if quantity_stt > 1 -%}-{{ quantity_stt }}{%- endif -%}-mm-error"
 			{% if qty_inventory != blank %}
 				max="{{ qty_inventory }}"
 				data-inventory-quantity="{{ qty_inventory }}"
@@ -37,4 +40,10 @@
 			<span class="visually-hidden">{{ 'products.product.quantity.increase' | t: product: product.title | escape }}</span>
 		</button>
 	</div>
+	<p
+		class="mm-qty-error"
+		id="quantity-{{ product.id }}{%- if quantity_stt > 1 -%}-{{ quantity_stt }}{%- endif -%}-mm-error"
+		role="alert"
+		hidden
+	></p>
 </quantity-input>
