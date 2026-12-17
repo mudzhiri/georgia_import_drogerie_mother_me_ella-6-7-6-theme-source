@@ -403,9 +403,25 @@ body.mm-theme-preview #halo-cart-sidebar.halo-cart-sidebar {
   color: var(--mm-text-secondary, #59665f);
 }
 
+#halo-cart-sidebar .mm-cart-shipping-info .previewCartTotals-value,
+#halo-cart-sidebar .mm-cart-shipping-info__value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
 #halo-cart-sidebar .mm-cart-shipping-info__tbilisi {
   font-weight: 600;
   color: var(--mm-text, #242d29);
+}
+
+#halo-cart-sidebar .mm-cart-shipping-info__hint {
+  color: var(--mm-text-secondary, #59665f);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 #halo-cart-sidebar .mm-cart-subtotal-due {
