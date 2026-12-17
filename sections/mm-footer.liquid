@@ -455,6 +455,9 @@
           <ul class="mm-footer__nav-list" role="list">
             {%- if has_customers_menu -%}
               {%- for link in customers_menu.links -%}
+                {%- capture mm_footer_show -%}{% render 'mm-nav-link-visible', link: link %}{%- endcapture -%}
+                {%- assign mm_footer_show = mm_footer_show | strip -%}
+                {%- if mm_footer_show != '1' -%}{%- continue -%}{%- endif -%}
                 <li>
                   <a class="mm-footer__nav-link" href="{{ link.url }}">{{ link.title | escape }}</a>
                 </li>
@@ -501,6 +504,9 @@
           <ul class="mm-footer__nav-list" role="list">
             {%- if has_info_menu -%}
               {%- for link in info_menu.links -%}
+                {%- capture mm_footer_show -%}{% render 'mm-nav-link-visible', link: link %}{%- endcapture -%}
+                {%- assign mm_footer_show = mm_footer_show | strip -%}
+                {%- if mm_footer_show != '1' -%}{%- continue -%}{%- endif -%}
                 <li>
                   <a class="mm-footer__nav-link" href="{{ link.url }}">{{ link.title | escape }}</a>
                 </li>
