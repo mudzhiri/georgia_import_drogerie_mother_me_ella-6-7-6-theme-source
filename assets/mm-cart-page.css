@@ -670,6 +670,31 @@
   display: none;
 }
 
+.template-cart .mm-qty-error {
+  flex: 1 1 100%;
+  width: 100%;
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: #b42318;
+}
+
+.template-cart .mm-qty-error[hidden] {
+  display: none !important;
+}
+
+.template-cart .cart-item-qty-input.is-mm-qty-invalid,
+.template-cart [data-cart-quantity].is-mm-qty-invalid {
+  color: #b42318;
+}
+
+.template-cart .btn-quantity.is-mm-qty-disabled,
+.template-cart .btn-quantity[aria-disabled='true'] {
+  opacity: 0.4;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
 .template-cart .mm-cart-page.mm-cart-updating,
 .template-cart [data-cart].mm-cart-updating {
   position: relative;
