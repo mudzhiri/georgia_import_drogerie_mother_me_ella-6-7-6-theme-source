@@ -1,14 +1,21 @@
 {%- comment -%}
   Real collection / category switcher (full navigation, not client-side card hiding).
   Prefers section link list; otherwise curated handles that currently have products.
-  Preserves active Shopify filters + sort via query string when possible.
+  Other categories: preserve active filters + sort when switching collections.
+  All Products: absolute catalog URL + sort only (never query-string-only hrefs).
 {%- endcomment -%}
 {%- liquid
   assign mm_cat_menu = category_menu
   assign mm_preserve = ''
+  assign mm_sort_only = ''
+  assign mm_all_products_url = routes.all_products_collection_url
+  if mm_all_products_url == blank and collections.all != blank
+    assign mm_all_products_url = collections.all.url
+  endif
 
   if sort_for_clear != blank
     assign mm_preserve = 'sort_by=' | append: sort_for_clear
+    assign mm_sort_only = 'sort_by=' | append: sort_for_clear
   endif
 
   for filter in filter_list
@@ -50,10 +57,14 @@
       {%- liquid
         assign mm_link_count = blank
         assign mm_link_active = false
+        assign mm_is_all_products = false
         if link.type == 'collection_link' and link.object != blank
           assign mm_link_count = link.object.all_products_count | default: link.object.products_count
           if link.object.handle == collection.handle
             assign mm_link_active = true
+          endif
+          if link.object.handle == 'all'
+            assign mm_is_all_products = true
           endif
           if mm_link_count == 0 and mm_link_active == false
             continue
@@ -61,12 +72,23 @@
         elsif link.active or link.current
           assign mm_link_active = true
         endif
-        assign mm_href = link.url
-        if mm_preserve != blank
-          if mm_href contains '?'
-            assign mm_href = mm_href | append: '&' | append: mm_preserve
-          else
-            assign mm_href = mm_href | append: '?' | append: mm_preserve
+        if mm_is_all_products
+          assign mm_href = mm_all_products_url | default: link.object.url | default: link.url
+          if mm_sort_only != blank
+            if mm_href contains '?'
+              assign mm_href = mm_href | append: '&' | append: mm_sort_only
+            else
+              assign mm_href = mm_href | append: '?' | append: mm_sort_only
+            endif
+          endif
+        else
+          assign mm_href = link.url
+          if mm_preserve != blank
+            if mm_href contains '?'
+              assign mm_href = mm_href | append: '&' | append: mm_preserve
+            else
+              assign mm_href = mm_href | append: '?' | append: mm_preserve
+            endif
           endif
         endif
         assign mm_cat_items = mm_cat_items | plus: 1
@@ -93,11 +115,21 @@
         if handle == 'all'
           assign mm_col = collections.all
           assign mm_title = 'sections.collection_template.filter_all_products' | t
-          assign mm_href = routes.all_products_collection.url
+          assign mm_href = mm_all_products_url
+          if mm_href == blank and mm_col != blank
+            assign mm_href = mm_col.url
+          endif
           assign mm_count = mm_col.all_products_count | default: mm_col.products_count
           assign mm_active = false
-          if collection.handle == 'all' or request.path == routes.all_products_collection.url
+          if collection.handle == 'all' or request.path == mm_all_products_url
             assign mm_active = true
+          endif
+          if mm_sort_only != blank and mm_href != blank
+            if mm_href contains '?'
+              assign mm_href = mm_href | append: '&' | append: mm_sort_only
+            else
+              assign mm_href = mm_href | append: '?' | append: mm_sort_only
+            endif
           endif
         else
           assign mm_col = collections[handle]
@@ -114,13 +146,16 @@
           if collection.handle == mm_col.handle
             assign mm_active = true
           endif
-        endif
-        if mm_preserve != blank
-          if mm_href contains '?'
-            assign mm_href = mm_href | append: '&' | append: mm_preserve
-          else
-            assign mm_href = mm_href | append: '?' | append: mm_preserve
+          if mm_preserve != blank
+            if mm_href contains '?'
+              assign mm_href = mm_href | append: '&' | append: mm_preserve
+            else
+              assign mm_href = mm_href | append: '?' | append: mm_preserve
+            endif
           endif
+        endif
+        if mm_href == blank
+          continue
         endif
         assign mm_cat_items = mm_cat_items | plus: 1
       -%}
