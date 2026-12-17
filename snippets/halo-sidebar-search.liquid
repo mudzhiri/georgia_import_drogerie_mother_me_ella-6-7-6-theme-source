@@ -1,4 +1,14 @@
-<div class="halo-sidebar halo-sidebar-left halo-sidebar_search" id="search-form-mobile">
+{%- comment -%}
+  Legacy Ella mobile search sidebar. MM-010: kept for DOM compatibility with theme.js
+  header moves, but must stay closed/non-interactive while #mm-search-panel is authoritative.
+{%- endcomment -%}
+<div
+  class="halo-sidebar halo-sidebar-left halo-sidebar_search"
+  id="search-form-mobile"
+  aria-hidden="true"
+  inert
+  data-mm-legacy-search
+>
     <a role="link" aria-disabled="true" class="halo-sidebar-close" data-search-close-sidebar>{% render 'icon-close' %}{{ 'general.common.close' | t }}</a>
     <div class="halo-sidebar-header text-left"><span class="title">{{ 'general.search.search' | t }}</span></div>
     <div class="halo-sidebar-wrapper custom-scrollbar">
