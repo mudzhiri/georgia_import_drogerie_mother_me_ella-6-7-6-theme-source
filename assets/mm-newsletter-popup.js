@@ -55,9 +55,18 @@
     });
   }
 
+  function searchIsOpen() {
+    return (
+      document.body.classList.contains('mm-search-open') ||
+      document.documentElement.classList.contains('mm-search-open')
+    );
+  }
+
   function openPopup(opts) {
     opts = opts || {};
     if (root.classList.contains('is-open')) return;
+    // MM-010: never steal focus while the shared search panel is active
+    if (searchIsOpen()) return;
     lastFocus = document.activeElement;
     root.classList.add('is-open');
     root.setAttribute('aria-hidden', 'false');
@@ -88,6 +97,10 @@
     if (root.getAttribute('data-mm-nl-enabled') !== 'true') return;
     var wait = reducedMotion() ? Math.min(delayMs, 400) : delayMs;
     openTimer = window.setTimeout(function () {
+      if (searchIsOpen()) {
+        scheduleAutoOpen();
+        return;
+      }
       openPopup();
     }, Math.max(0, wait));
   }

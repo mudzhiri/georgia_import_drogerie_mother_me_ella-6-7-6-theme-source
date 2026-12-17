@@ -51,7 +51,26 @@
                     endif
                 -%}
                 {%- if show_toolbar_item and icon != blank or show_toolbar_item and text != blank -%}
-                    <li class="list-item{% if action_icon == 'account' %}{% unless shop.customer_accounts_enabled %} customer_accounts_disable{% endunless %}{% endif %}{% if action_icon == 'wishlist' or action_icon == 'cart' %} list-item--badge{% endif %}" style="--font-size: {{ font_size }}; --font-weight: {{ font_weight }}; --icon-size: {{ icon_size }}">
+                    <li class="list-item{% if action_icon == 'account' %}{% unless shop.customer_accounts_enabled %} customer_accounts_disable{% endunless %}{% endif %}{% if action_icon == 'wishlist' or action_icon == 'cart' %} list-item--badge{% endif %}{% if action_icon == 'search' %} list-item--search{% endif %}" style="--font-size: {{ font_size }}; --font-weight: {{ font_weight }}; --icon-size: {{ icon_size }}">
+                        {%- if action_icon == 'search' -%}
+                          {%- comment -%} MM-010: same #mm-search-panel as header (not legacy #Search-In-Modal-Sidebar) {%- endcomment -%}
+                          <button
+                            type="button"
+                            class="mm-toolbar-search"
+                            data-mm-search-open
+                            aria-haspopup="dialog"
+                            aria-controls="mm-search-panel"
+                            aria-expanded="false"
+                            aria-label="{{ 'general.search.search' | t }}"
+                          >
+                            <span class="icon" aria-hidden="true">
+                              {%- if icon != blank -%}
+                                {{ icon }}
+                              {%- endif -%}
+                            </span>
+                            <span class="text visually-hidden">{{ 'general.search.search' | t }}</span>
+                          </button>
+                        {%- else -%}
                         <a
                           {%- if text != blank %} aria-label="{{ text | escape }}"{% endif -%}
                           {%- if action_icon == 'wishlist' and mm_wishlist_url != blank -%}
@@ -68,8 +87,6 @@
                             {%- else -%}
                               href="{{ routes.cart_url }}" class="list-item-cart"
                             {%- endif -%}
-                          {%- elsif action_icon == 'search' -%}
-                            role="link" aria-disabled="true" data-search-mobile
                           {%- elsif block.type == 'content' -%}
                             role="link" aria-disabled="true" data-bar-content
                           {%- else -%}
@@ -104,6 +121,7 @@
                               <span class="visually-hidden">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
                             {%- endif -%}
                         </a>
+                        {%- endif -%}
                         {%- if block.type == 'content' -%}
                             <div class="block-content bottom-bar--content" id="{{ block.id }}">
                                 <button type="button" class="bottom-bar--close halo-sidebar-close clearfix" data-close-content-sidebar aria-label="{{ 'general.common.close' | t }}">{% render 'icon-close' %}{{ 'general.common.close' | t }}</button>
@@ -142,15 +160,30 @@
       align-items: center;
       justify-content: center;
     }
-    .halo-sticky-toolbar-mobile .bottom-bar--list li > a {
+    .halo-sticky-toolbar-mobile .bottom-bar--list li > a,
+    .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search {
       width: 100%;
+      min-width: 44px;
       min-height: 48px;
       padding: 8px 2px;
       display: flex;
       align-items: center;
       justify-content: center;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
     }
-    .halo-sticky-toolbar-mobile .bottom-bar--list li > a > .icon {color: {{ color_icon }}}
+    .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search:focus-visible {
+      outline: 2px solid {{ color_icon }};
+      outline-offset: 2px;
+    }
+    .halo-sticky-toolbar-mobile .bottom-bar--list li > a > .icon,
+    .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search > .icon {color: {{ color_icon }}}
     .halo-sticky-toolbar-mobile .bottom-bar--list .icon {
       display: inline-flex;
       align-items: center;
@@ -166,7 +199,8 @@
       max-height: {{ icon_size }};
       transform: none !important;
     }
-    .halo-sticky-toolbar-mobile .bottom-bar--list li > a > .text:not(.visually-hidden) {
+    .halo-sticky-toolbar-mobile .bottom-bar--list li > a > .text:not(.visually-hidden),
+    .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search > .text:not(.visually-hidden) {
       display: none !important;
     }
 
