@@ -1,0 +1,65 @@
+{%- comment -%}
+  MM-007.6 — Appointment pickup request (contact-based; no checkout pickup).
+  mode: 'block' | 'link' | 'cart'
+  Optional: product (for single-product context)
+{%- endcomment -%}
+{%- liquid
+  assign mode = mode | default: 'block'
+  assign contact_page = pages['contact']
+  if contact_page == empty
+    assign contact_page = pages['kontakt']
+  endif
+  assign contact_url = '/pages/contact'
+  if contact_page != empty and contact_page.url != blank
+    assign contact_url = contact_page.url
+  endif
+
+  assign mm_pickup_products = ''
+  if product != blank
+    assign mm_pickup_products = product.title
+  elsif cart != blank and cart.item_count > 0
+    for item in cart.items
+      if item.requires_shipping
+        if mm_pickup_products != blank
+          assign mm_pickup_products = mm_pickup_products | append: ' · '
+        endif
+        assign mm_pickup_products = mm_pickup_products | append: item.product.title
+        if item.quantity > 1
+          assign mm_pickup_products = mm_pickup_products | append: ' ×' | append: item.quantity
+        endif
+      endif
+    endfor
+  endif
+
+  assign pickup_href = contact_url | append: '?pickup=1'
+  if mm_pickup_products != blank
+    assign mm_pickup_products_encoded = mm_pickup_products | url_encode
+    assign pickup_href = pickup_href | append: '&products=' | append: mm_pickup_products_encoded
+  endif
+-%}
+{%- if mode == 'link' -%}
+  <a class="mm-pickup-request__link link link-underline" href="{{ pickup_href }}">
+    {{ 'mm_pickup.request_cta' | t }}
+  </a>
+{%- elsif mode == 'cart' -%}
+  <a
+    class="button button-2 mm-pickup-request__cart-cta"
+    href="{{ pickup_href }}"
+    data-mm-pickup-request
+  >
+    {{ 'mm_pickup.request_cta' | t }}
+  </a>
+{%- else -%}
+  <div class="mm-pickup-request" data-mm-pickup-request-block>
+    <p class="mm-pickup-request__availability">{{ 'mm_pickup.availability' | t }}</p>
+    <p class="mm-pickup-request__instructions">{{ 'mm_pickup.instructions' | t }}</p>
+    <p class="mm-pickup-request__appointment">{{ 'mm_pickup.appointment' | t }}</p>
+    <p class="mm-pickup-request__address">{{ 'mm_pickup.address_on_request' | t }}</p>
+    <p class="mm-pickup-request__contact">
+      <a href="mailto:{{ 'mm_pickup.contact_email' | t }}">{{ 'mm_pickup.contact_email' | t }}</a>
+    </p>
+    <a class="button button-2 mm-pickup-request__cta" href="{{ pickup_href }}" data-mm-pickup-request>
+      {{ 'mm_pickup.request_cta' | t }}
+    </a>
+  </div>
+{%- endif -%}

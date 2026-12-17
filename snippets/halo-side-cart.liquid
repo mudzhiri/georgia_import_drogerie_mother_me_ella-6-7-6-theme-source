@@ -423,6 +423,8 @@
                 <button type="button" class="button button-1 button-checkout" id="cart-sidebar-checkout" data-mm-checkout data-href="{{ routes.root_url }}checkout"{% if settings.show_global_checkbox %} disabled="disabled"{% endif %}>
                     {{ 'sections.cart.checkout' | t }}
                 </button>
+                {{ 'mm-pickup-request.css' | asset_url | stylesheet_tag }}
+                {% render 'mm-pickup-request', mode: 'cart' %}
                 {% if additional_checkout_buttons and settings.show_additional_checkout_buttons %}
                   {{ content_for_additional_checkout_buttons }}
                 {% endif %}
