@@ -141,6 +141,15 @@
                 </a>
               </li>
             {%- endif -%}
+            <li class="mm-contact__item" id="mm-contact-pickup">
+              <span class="mm-contact__label">
+                <svg class="mm-contact__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path fill="currentColor" d="M12 2.5 4.5 6v6.5c0 4.2 2.9 8.1 7.5 9.5 4.6-1.4 7.5-5.3 7.5-9.5V6L12 2.5Zm0 2.2 5.5 2.6v5.2c0 3.3-2.2 6.4-5.5 7.6-3.3-1.2-5.5-4.3-5.5-7.6V7.3L12 4.7Z"/>
+                </svg>
+                {{ 'templates.contact.info.address' | t }}
+              </span>
+              <span class="mm-contact__value">{{ 'templates.contact.info.address_note' | t }}</span>
+            </li>
             <li class="mm-contact__item">
               <span class="mm-contact__label">
                 <svg class="mm-contact__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -363,6 +372,26 @@
                 }, 0);
               }
             });
+
+            /* MM-007.6: prefill pickup request from ?pickup=1&products=… (explicit submit only). */
+            try {
+              var params = new URLSearchParams(window.location.search);
+              if (params.get('pickup') === '1') {
+                var body = form.querySelector('textarea[name="contact[body]"]');
+                if (body && !body.value.trim()) {
+                  var products = params.get('products');
+                  var intro = {{ 'mm_pickup.contact_prefill_intro' | t | json }};
+                  var emptyIntro = {{ 'mm_pickup.contact_prefill_empty' | t | json }};
+                  body.value = products
+                    ? intro + products
+                    : emptyIntro;
+                }
+                var pickupBlock = document.getElementById('mm-contact-pickup');
+                if (pickupBlock && pickupBlock.scrollIntoView) {
+                  pickupBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }
+            } catch (e) {}
           })();
         </script>
       </div>
