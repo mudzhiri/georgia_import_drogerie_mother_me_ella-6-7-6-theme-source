@@ -709,6 +709,13 @@
   overflow-wrap: anywhere;
 }
 
+.template-cart .mm-cart-cost-note__payment-status {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--mm-cart-page-text, inherit);
+  font-weight: 600;
+}
+
 .template-cart .mm-cart-cost-note p:last-child {
   margin-bottom: 0;
 }
