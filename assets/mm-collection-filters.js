@@ -19,23 +19,8 @@
     return el.id.replace(/^shopify-section-/, '');
   };
 
-  const setScrollLock = (locked) => {
-    const docEl = document.documentElement;
-    if (locked) {
-      if (docEl.dataset.mmFiltersScrollLock === '1') return;
-      docEl.dataset.mmFiltersScrollLock = '1';
-      docEl.dataset.mmFiltersScrollY = String(window.scrollY || 0);
-      docEl.style.overflow = 'hidden';
-      document.body.style.overflow = 'hidden';
-    } else if (docEl.dataset.mmFiltersScrollLock === '1') {
-      const y = Number(docEl.dataset.mmFiltersScrollY || 0);
-      delete docEl.dataset.mmFiltersScrollLock;
-      delete docEl.dataset.mmFiltersScrollY;
-      docEl.style.overflow = '';
-      document.body.style.overflow = '';
-      window.scrollTo(0, y);
-    }
-  };
+  /* No document scroll lock when the filter panel opens (brand: no scroll locks).
+     Panel is position:fixed with overlay + focus trap; page may still scroll. */
 
   const validatePrice = (form) => {
     if (!form) return true;
@@ -229,7 +214,6 @@
       if (this.root) this.root.removeEventListener('click', this.boundChipClick);
       if (this.onPopState) window.removeEventListener('popstate', this.onPopState);
       this.releaseFocusTrap();
-      setScrollLock(false);
       if (this.abort) this.abort.abort();
     }
 
@@ -499,7 +483,6 @@
       }
 
       this.root.classList.toggle('is-panel-open', open);
-      setScrollLock(open);
       if (this.panel) {
         this.panel.setAttribute('aria-hidden', open ? 'false' : 'true');
         if (open) {
