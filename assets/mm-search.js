@@ -150,10 +150,11 @@
 
     onTriggerClick(event) {
       const trigger = event.target.closest(
-        '.header-nav-hamburger .header__icon--search, .header-nav-hamburger [data-search-menu], .header-mobile [data-search-mobile], .header-mobile__item--search summary, [data-mm-search-open]'
+        '.header-nav-hamburger .header__icon--search, .header-nav-hamburger [data-search-menu], .header-mobile [data-search-mobile], .header-mobile__item--search summary, [data-mm-search-open], .halo-sticky-toolbar-mobile [data-mm-search-open]'
       );
       if (!trigger) return;
       if (trigger.closest('#mm-search-panel')) return;
+      if (trigger.closest('#search-form-mobile')) return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -211,9 +212,21 @@
     }
 
     setTriggersExpanded(expanded) {
-      document.querySelectorAll('[data-mm-search-open]').forEach((el) => {
+      document.querySelectorAll('[data-mm-search-open], .header-mobile [data-search-mobile]').forEach((el) => {
         el.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       });
+    }
+
+    lockLegacySidebar() {
+      const legacy = document.getElementById('search-form-mobile');
+      if (!legacy) return;
+      document.body.classList.remove('open_search_mobile');
+      legacy.setAttribute('aria-hidden', 'true');
+      try {
+        legacy.inert = true;
+      } catch (_) {
+        legacy.setAttribute('inert', '');
+      }
     }
 
     openPanel(trigger) {
@@ -221,6 +234,7 @@
         this.input?.focus();
         return;
       }
+      this.lockLegacySidebar();
       if (window.mmA11yOverlays) window.mmA11yOverlays.closeOthers('search');
       document.dispatchEvent(new CustomEvent('mm:overlay-open', { detail: { which: 'search' } }));
       this.trigger = trigger;
@@ -228,6 +242,9 @@
       this.panel.hidden = false;
       this.panel.setAttribute('aria-hidden', 'false');
       this.setTriggersExpanded(true);
+      if (this.trigger && this.trigger.setAttribute) {
+        this.trigger.setAttribute('aria-expanded', 'true');
+      }
       document.documentElement.classList.add('mm-search-open');
       document.body.classList.add('mm-search-open');
 
@@ -543,6 +560,9 @@
       window.__mmSearch.destroy();
     }
     window.__mmSearch = new MmSearch();
+    if (window.__mmSearch && typeof window.__mmSearch.lockLegacySidebar === 'function') {
+      window.__mmSearch.lockLegacySidebar();
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

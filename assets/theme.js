@@ -521,8 +521,12 @@
                     predictiveSearchPC.appendTo(headerwraperSearchMB);
                 }
                 searchDetails.attr('open','true');
+                // MM-010: when #mm-search-panel exists, do not open legacy #search-form-mobile.
                 $('[data-search-mobile]').on('click', (event) => {
                     event.preventDefault();
+                    if (document.getElementById('mm-search-panel')) {
+                        return;
+                    }
                     $('body').addClass('open_search_mobile');
                 });
                 $('[data-search-close-sidebar], .background-overlay').on('click', (event) => {
