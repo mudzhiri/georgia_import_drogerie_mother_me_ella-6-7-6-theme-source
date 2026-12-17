@@ -1,5 +1,6 @@
 /**
  * MOTHER & ME — cart drawer a11y, race-safe qty updates, checkout gate.
+ * MM-014: unified opener semantics, inert closed state, focus restore.
  * Uses existing Shopify cart change/remove APIs; does not replace checkout.
  */
 (function () {
@@ -8,6 +9,7 @@
   const DRAWER_ID = 'halo-cart-sidebar';
   const OPEN_CLASS = 'cart-sidebar-show';
   const UPDATING_CLASS = 'mm-cart-updating';
+  const TRIGGER_SEL = '[data-cart-sidebar]';
   const FOCUSABLE =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -20,6 +22,7 @@
   const pendingByLine = new Map();
   let inFlight = 0;
   let lastItemRow = null;
+  let openingFromApi = false;
 
   function drawer() {
     return document.getElementById(DRAWER_ID);
@@ -27,6 +30,66 @@
 
   function isOpen() {
     return document.body.classList.contains(OPEN_CLASS);
+  }
+
+  function setInert(el, inert) {
+    if (!el) return;
+    try {
+      el.inert = !!inert;
+    } catch (_) {
+      if (inert) el.setAttribute('inert', '');
+      else el.removeAttribute('inert');
+    }
+  }
+
+  function cartLabel() {
+    return (
+      (window.cartStrings && window.cartStrings.mm_cart_label) ||
+      'კალათა'
+    );
+  }
+
+  function allTriggers() {
+    return Array.prototype.slice.call(document.querySelectorAll(TRIGGER_SEL));
+  }
+
+  function syncTriggerExpanded(expanded) {
+    allTriggers().forEach(function (el) {
+      el.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
+  }
+
+  function enhanceTrigger(el) {
+    if (!(el instanceof HTMLElement)) return;
+    el.removeAttribute('aria-disabled');
+    if (el.getAttribute('role') === 'link' && !el.getAttribute('href')) {
+      el.removeAttribute('role');
+    }
+    el.setAttribute('aria-haspopup', 'dialog');
+    el.setAttribute('aria-controls', DRAWER_ID);
+    el.setAttribute('aria-expanded', isOpen() ? 'true' : 'false');
+    if (!el.getAttribute('aria-label') && !el.querySelector('.visually-hidden')) {
+      el.setAttribute('aria-label', cartLabel());
+    }
+    // Space activates links that open the drawer (Enter already fires click)
+    if (el.tagName === 'A' && el.getAttribute('href') && !el.dataset.mmCartSpaceBound) {
+      el.dataset.mmCartSpaceBound = '1';
+      el.addEventListener('keydown', function (event) {
+        if (event.key !== ' ' && event.key !== 'Spacebar') return;
+        event.preventDefault();
+        el.click();
+      });
+    }
+  }
+
+  function enhanceAllTriggers() {
+    allTriggers().forEach(enhanceTrigger);
+  }
+
+  function rememberOpener(el) {
+    if (!el || !(el instanceof HTMLElement)) return;
+    if (el.closest && el.closest('#' + DRAWER_ID)) return;
+    lastActiveElement = el.closest(TRIGGER_SEL) || el;
   }
 
   function announce(message) {
@@ -93,12 +156,14 @@
   }
 
   function getFocusable(container) {
-    return Array.from(container.querySelectorAll(FOCUSABLE)).filter(
-      (node) =>
-        !node.hasAttribute('disabled') &&
-        node.getAttribute('aria-hidden') !== 'true' &&
-        node.offsetParent !== null
-    );
+    return Array.from(container.querySelectorAll(FOCUSABLE)).filter(function (node) {
+      if (node.hasAttribute('disabled')) return false;
+      if (node.getAttribute('aria-hidden') === 'true') return false;
+      if (node.closest('[inert]')) return false;
+      const style = window.getComputedStyle(node);
+      if (style.visibility === 'hidden' || style.display === 'none') return false;
+      return node.offsetParent !== null || style.position === 'fixed';
+    });
   }
 
   function lockScroll() {
@@ -115,19 +180,47 @@
     window.scrollTo(0, scrollY);
   }
 
+  function applyClosedA11y(el) {
+    if (!el) return;
+    el.setAttribute('aria-hidden', 'true');
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    setInert(el, true);
+    syncTriggerExpanded(false);
+  }
+
+  function applyOpenA11y(el) {
+    if (!el) return;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-hidden', 'false');
+    setInert(el, false);
+    const title = el.querySelector('#mm-cart-drawer-title, .halo-sidebar-header .title');
+    if (title) {
+      if (!title.id) title.id = 'mm-cart-drawer-title';
+      el.setAttribute('aria-labelledby', title.id);
+      el.removeAttribute('aria-label');
+    } else if (!el.getAttribute('aria-label')) {
+      el.setAttribute('aria-label', cartLabel());
+    }
+    syncTriggerExpanded(true);
+  }
+
   function onOpen() {
     const el = drawer();
     if (!el) return;
     if (window.mmA11yOverlays) window.mmA11yOverlays.closeOthers('cart');
     document.dispatchEvent(new CustomEvent('mm:overlay-open', { detail: { which: 'cart' } }));
-    lastActiveElement = document.activeElement;
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-hidden', 'false');
-    if (!el.getAttribute('aria-label')) {
-      const title = el.querySelector('.halo-sidebar-header .title');
-      if (title) el.setAttribute('aria-label', title.textContent.trim());
+
+    // Prefer opener captured on pointer/keyboard; else activeElement outside drawer
+    if (!lastActiveElement || (lastActiveElement.closest && lastActiveElement.closest('#' + DRAWER_ID))) {
+      const active = document.activeElement;
+      if (active && active !== document.body && !(active.closest && active.closest('#' + DRAWER_ID))) {
+        lastActiveElement = active.closest(TRIGGER_SEL) || active;
+      }
     }
+
+    applyOpenA11y(el);
     const closeBtn = el.querySelector('[data-close-cart-sidebar]');
     if (closeBtn && !closeBtn.getAttribute('aria-label')) {
       closeBtn.setAttribute('aria-label', 'დახურვა');
@@ -141,26 +234,65 @@
       el.prepend(live);
     }
     lockScroll();
-    window.requestAnimationFrame(() => {
-      (closeBtn || getFocusable(el)[0] || el).focus();
+    window.requestAnimationFrame(function () {
+      const focusTarget = closeBtn || getFocusable(el)[0] || el;
+      if (focusTarget && typeof focusTarget.focus === 'function') {
+        try {
+          focusTarget.focus({ preventScroll: true });
+        } catch (_) {
+          focusTarget.focus();
+        }
+      }
     });
   }
 
   function onClose() {
     const el = drawer();
-    if (el) el.setAttribute('aria-hidden', 'true');
+    const restore = lastActiveElement;
+    // Inert first so focus cannot linger on hidden controls
+    applyClosedA11y(el);
     unlockScroll();
     clearItemErrors();
     document.dispatchEvent(new CustomEvent('mm:overlay-close', { detail: { which: 'cart' } }));
-    if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
-      lastActiveElement.focus();
-    }
-    lastActiveElement = null;
+
+    window.requestAnimationFrame(function () {
+      if (restore && typeof restore.focus === 'function' && document.contains(restore)) {
+        try {
+          restore.focus({ preventScroll: true });
+        } catch (_) {
+          restore.focus();
+        }
+      } else if (document.body && typeof document.body.focus === 'function') {
+        document.body.tabIndex = -1;
+        document.body.focus({ preventScroll: true });
+      }
+      lastActiveElement = null;
+    });
   }
 
   function closeDrawer() {
     if (!isOpen()) return;
     document.body.classList.remove(OPEN_CLASS);
+  }
+
+  function openDrawer(opener) {
+    if (document.body.classList.contains('template-cart')) return;
+    if (opener) rememberOpener(opener);
+    openingFromApi = true;
+    if (!isOpen()) {
+      document.body.classList.add(OPEN_CLASS);
+    } else {
+      onOpen();
+    }
+    // Refresh cart contents like theme initSidebarCart
+    if (window.Shopify && typeof window.Shopify.getCart === 'function' && window.halo && typeof window.halo.updateSidebarCart === 'function') {
+      window.Shopify.getCart(function (cart) {
+        window.halo.updateSidebarCart(cart);
+      });
+    }
+    window.setTimeout(function () {
+      openingFromApi = false;
+    }, 0);
   }
 
   function handleKeydown(event) {
@@ -170,6 +302,7 @@
 
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       closeDrawer();
       return;
     }
@@ -186,6 +319,37 @@
       event.preventDefault();
       first.focus();
     }
+  }
+
+  function bindOpenerCapture() {
+    // Capture opener before theme.js toggles the class (bubble)
+    document.addEventListener(
+      'pointerdown',
+      function (event) {
+        const trigger = event.target.closest && event.target.closest(TRIGGER_SEL);
+        if (trigger) rememberOpener(trigger);
+      },
+      true
+    );
+    document.addEventListener(
+      'click',
+      function (event) {
+        const trigger = event.target.closest && event.target.closest(TRIGGER_SEL);
+        if (trigger) rememberOpener(trigger);
+      },
+      true
+    );
+    document.addEventListener(
+      'keydown',
+      function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+        const trigger = event.target.closest && event.target.closest(TRIGGER_SEL);
+        if (!trigger) return;
+        rememberOpener(trigger);
+        // Buttons activate natively; anchors with Space handled in enhanceTrigger
+      },
+      true
+    );
   }
 
   function findItemRow(from) {
@@ -400,6 +564,7 @@
   function observeBodyClass() {
     let wasOpen = isOpen();
     if (wasOpen) onOpen();
+    else applyClosedA11y(drawer());
 
     const observer = new MutationObserver(() => {
       const open = isOpen();
@@ -425,21 +590,34 @@
     patchCartMutations();
     bindItemActionTracking();
     bindCheckoutGate();
+    bindOpenerCapture();
+    enhanceAllTriggers();
     observeBodyClass();
     document.addEventListener('keydown', handleKeydown);
     syncPreviewPad();
     window.setTimeout(syncPreviewPad, 800);
+    document.addEventListener('shopify:section:load', enhanceAllTriggers);
 
     document.addEventListener('cart-update', () => {
       inFlight = 0;
       pendingByLine.clear();
       syncUpdatingUi();
       clearItemErrors();
+      // Sidebar HTML may re-render — keep closed inert if still closed
+      if (!isOpen()) applyClosedA11y(drawer());
+      enhanceAllTriggers();
     });
 
     window.mmCartBusy = {
       isBusy: () => inFlight > 0 || pendingByLine.size > 0,
       waitForIdle,
+    };
+
+    window.mmCartDrawer = {
+      open: openDrawer,
+      close: closeDrawer,
+      isOpen: isOpen,
+      enhanceTriggers: enhanceAllTriggers,
     };
   }
 
