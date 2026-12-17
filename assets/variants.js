@@ -839,49 +839,43 @@ class QuantityInput extends HTMLElement {
 
     onInputChange(event) {
         event.preventDefault();
-        // MM-012: positive integers only — never use fractional qty for subtotal/ATC sync
+        // MM-012.1: never silently restore/clamp — keep raw value; mm-product-quantity owns UX.
+        // Only update subtotal/sync when quantity is a valid positive integer within stock.
         var raw = String(this.input.value ?? '').trim();
-        var inputValue;
-        if (raw === '' || !/^\d+$/.test(raw)) {
-            var lastValid = parseInt(this.input.dataset.mmLastValid || '1', 10);
-            inputValue = Number.isFinite(lastValid) && lastValid >= 1 ? lastValid : 1;
-            this.input.value = String(inputValue);
-            this.input.dispatchEvent(new CustomEvent('mm:qty-invalid', { bubbles: true, detail: { restored: inputValue } }));
-        } else {
-            inputValue = parseInt(raw, 10);
-            if (!Number.isFinite(inputValue) || inputValue < 1) {
-                inputValue = 1;
-                this.input.value = String(inputValue);
-            }
-            this.input.dataset.mmLastValid = String(inputValue);
-            this.input.dispatchEvent(new CustomEvent('mm:qty-valid', { bubbles: true, detail: { value: inputValue } }));
-        }
-        inputValue = parseInt(this.input.value, 10);
         var maxValue = parseInt(this.input.dataset.inventoryQuantity);
-        var currentId = document.getElementById(`product-form-${this.input.dataset.product}`)?.querySelector('[name="id"]')?.value;
         var saleOutStock  = document.getElementById('product-add-to-cart')?.dataset.available === 'true' || false ;
         const addButton = document.getElementById(`product-form-${this.input.dataset.product}`)?.querySelector('[name="add"]');
 
-        if(inputValue < 1) {
-            inputValue = 1;
+        if (raw === '' || !/^\d+$/.test(raw)) {
+            this.input.dispatchEvent(new CustomEvent('mm:qty-invalid', {
+                bubbles: true,
+                detail: { reason: raw === '' ? 'empty' : 'invalid' }
+            }));
+            return;
+        }
 
-            this.input.value =  inputValue;
+        var inputValue = parseInt(raw, 10);
+        if (!Number.isFinite(inputValue) || inputValue < 1) {
+            this.input.dispatchEvent(new CustomEvent('mm:qty-invalid', {
+                bubbles: true,
+                detail: { reason: 'min' }
+            }));
+            return;
         }
-        
-        if (inputValue > maxValue && !saleOutStock && maxValue > 0) {
-            var arrayInVarName = `selling_array_${this.input.dataset.product}`,
-                itemInArray = window[arrayInVarName],
-                itemStatus = itemInArray[currentId];
-          
-            if(itemStatus == 'deny') {
-              inputValue = maxValue
-              this.input.value = inputValue;
-              const message = getInputMessage(maxValue)
-              showWarning(message, 3000)
-            }
-        } else if (inputValue > maxValue && saleOutStock && maxValue <= 0) {
-            this.input.value = inputValue;
+
+        if (Number.isFinite(maxValue) && maxValue > 0 && inputValue > maxValue && !saleOutStock) {
+            this.input.dispatchEvent(new CustomEvent('mm:qty-invalid', {
+                bubbles: true,
+                detail: { reason: 'max', max: maxValue }
+            }));
+            return;
         }
+
+        this.input.dataset.mmLastValid = String(inputValue);
+        this.input.dispatchEvent(new CustomEvent('mm:qty-valid', {
+            bubbles: true,
+            detail: { value: inputValue }
+        }));
 
         if(window.subtotal.show) {
             var text,
