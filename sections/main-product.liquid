@@ -10,6 +10,12 @@
 {{ 'mm-product-info.css' | asset_url | stylesheet_tag }}
 {{ 'mm-product-variants.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'mm-product-gallery.js' | asset_url }}" defer></script>
+<script>
+  window.mmProductQuantityI18n = {
+    invalid: {{ 'products.product.quantity.invalid_integer' | t | json }}
+  };
+</script>
+<script src="{{ 'mm-product-quantity.js' | asset_url }}" defer></script>
 
 {% assign product_page_layout = settings.product_page_layout %}
 
