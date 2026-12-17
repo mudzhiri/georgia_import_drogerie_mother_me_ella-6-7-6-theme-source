@@ -184,8 +184,8 @@
 }
 
 .mm-filters__group-actions .mm-filters__btn--apply {
-  min-height: 40px;
-  padding: 8px 14px;
+  min-height: 44px;
+  padding: 10px 14px;
   font-size: 14px;
 }
 
@@ -299,9 +299,8 @@
 }
 
 .mm-filters__groups--toolbar .mm-filters__group-summary {
-  min-height: 40px;
-  height: 40px;
-  padding: 6px 14px;
+  min-height: 44px;
+  padding: 8px 14px;
   white-space: nowrap;
 }
 
@@ -435,9 +434,9 @@
 
 .mm-filters__group-search {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   margin: 0 0 8px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--mm-f-border);
   border-radius: var(--mm-f-radius);
   background: #fff;
@@ -596,8 +595,8 @@
 .mm-filters__price-input {
   width: 100%;
   max-width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: 10px 12px;
   border: 1px solid var(--mm-f-border);
   border-radius: var(--mm-f-radius);
   background: var(--mm-f-surface);
@@ -749,8 +748,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 6px 8px 6px 12px;
+  min-height: 44px;
+  padding: 8px 10px 8px 14px;
   border: 1px solid transparent;
   border-radius: var(--mm-f-radius-pill);
   background: var(--mm-f-apricot);
@@ -785,8 +784,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: rgba(33, 77, 67, 0.1);
   color: var(--mm-f-ink);
@@ -801,8 +800,8 @@
 .mm-filters__reset {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 10px 12px;
   border: 0;
   border-radius: var(--mm-f-radius-pill);
   background: transparent;
@@ -1167,8 +1166,8 @@ body.template-search #MainContent {
     width: auto;
     min-width: 168px;
     max-width: 240px;
-    min-height: 36px;
-    padding: 6px 34px 6px 10px;
+    min-height: 44px;
+    padding: 8px 34px 8px 10px;
     border: 0;
     border-radius: var(--mm-f-radius-pill);
     background-color: transparent;
