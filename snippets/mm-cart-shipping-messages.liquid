@@ -74,7 +74,8 @@
         {{ 'sections.cart.mm_shipping_note_below_html' | t: remaining: mm_remaining_money }}
       {%- endif -%}
     </p>
-    <p class="mm-cart-cost-note__payment">
+    <p class="mm-cart-cost-note__payment" data-mm-payment-status="before_order">
+      <span class="mm-cart-cost-note__payment-status">{{ 'sections.cart.mm_payment_status_before_order' | t }}</span>
       {{ 'sections.cart.mm_payment_note' | t }}
     </p>
     <p class="mm-cart-cost-note__pickup">
