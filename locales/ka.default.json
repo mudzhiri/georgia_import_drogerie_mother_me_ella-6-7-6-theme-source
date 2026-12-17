@@ -299,7 +299,9 @@
         "max_of": "მაქს. {{ quantity }}",
         "in_cart_html": "კალათაში: <span class=\"quantity-cart\">{{ quantity }}</span>",
         "note": "რაოდენობის წესების ნახვა",
-        "invalid_integer": "გთხოვთ, მიუთითოთ მთელი დადებითი რაოდენობა."
+        "invalid_integer": "გთხოვთ, მიუთითოთ მთელი დადებითი რაოდენობა.",
+        "min_one": "მინიმალური რაოდენობაა 1.",
+        "max_available": "მარაგში ხელმისაწვდომია მხოლოდ {{ max }} ერთეული."
       },
       "volume_pricing": {
         "title": "მოცულობითი ფასი",

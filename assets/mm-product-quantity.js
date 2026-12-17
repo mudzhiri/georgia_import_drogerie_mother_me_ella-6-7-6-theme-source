@@ -1,13 +1,22 @@
 /**
- * MOTHER & ME — MM-012 PDP quantity validation (integer-only) + ATC guard.
- * Works with Ella's quantity-input / variants.js; does not change inventory policy.
+ * MOTHER & ME — MM-012 / MM-012.1 PDP quantity validation.
+ * Authoritative state: do not silently restore or clamp before ATC.
  */
 (function () {
   'use strict';
 
-  var MSG =
-    (window.mmProductQuantityI18n && window.mmProductQuantityI18n.invalid) ||
-    'გთხოვთ, მიუთითოთ მთელი დადებითი რაოდენობა.';
+  var i18n = window.mmProductQuantityI18n || {};
+
+  function msgInvalid() {
+    return i18n.invalid || 'გთხოვთ, მიუთითოთ მთელი დადებითი რაოდენობა.';
+  }
+  function msgMin() {
+    return i18n.min || 'მინიმალური რაოდენობაა 1.';
+  }
+  function msgMax(max) {
+    var template = i18n.max || 'მარაგში ხელმისაწვდომია მხოლოდ {{ max }} ერთეული.';
+    return String(template).replace(/\{\{\s*max\s*\}\}/g, String(max));
+  }
 
   function isIntegerString(raw) {
     return /^\d+$/.test(String(raw || '').trim());
@@ -20,9 +29,7 @@
   }
 
   function scopeRoot(el) {
-    return (
-      el.closest('.productView, .product-details, [data-product-container], main') || document
-    );
+    return el.closest('.productView, .product-details, [data-product-container], main') || document;
   }
 
   function qtyInputsIn(scope) {
@@ -31,6 +38,14 @@
         'quantity-input .quantity__input, .quantity__group .quantity__input, .productView-quantity .quantity__input'
       )
     );
+  }
+
+  function inventoryMax(input) {
+    var maxAttr = input.getAttribute('max');
+    var inv = parseInt(input.dataset.inventoryQuantity, 10);
+    if (maxAttr != null && maxAttr !== '' && Number(maxAttr) > 0) return parseInt(maxAttr, 10);
+    if (Number.isFinite(inv) && inv > 0) return inv;
+    return NaN;
   }
 
   function ensureErrorEl(input) {
@@ -46,44 +61,35 @@
     p.setAttribute('role', 'alert');
     p.hidden = true;
     host.appendChild(p);
-    input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), errId].filter(Boolean).join(' ').trim());
+    var described = [input.getAttribute('aria-describedby'), errId].filter(Boolean).join(' ').trim();
+    input.setAttribute('aria-describedby', described);
     return p;
   }
 
-  function showError(input, show) {
+  function showError(input, message) {
     var err = ensureErrorEl(input);
     if (!err) return;
-    if (show) {
-      err.textContent = MSG;
+    if (message) {
+      err.textContent = message;
       err.hidden = false;
       input.setAttribute('aria-invalid', 'true');
       input.classList.add('is-mm-qty-invalid');
+      input.dataset.mmQtyState = 'invalid';
     } else {
       err.textContent = '';
       err.hidden = true;
       input.removeAttribute('aria-invalid');
       input.classList.remove('is-mm-qty-invalid');
+      input.dataset.mmQtyState = 'valid';
     }
   }
 
-  function syncAll(scope, value) {
-    qtyInputsIn(scope).forEach(function (inp) {
-      if (String(inp.value) !== String(value)) {
-        inp.value = String(value);
-      }
-      inp.dataset.mmLastValid = String(value);
-      if (!inp.getAttribute('step')) inp.setAttribute('step', '1');
-      if (!inp.getAttribute('min')) inp.setAttribute('min', '1');
-      if (!inp.getAttribute('inputmode')) inp.setAttribute('inputmode', 'numeric');
-    });
-  }
-
-  function setAtcEnabled(scope, enabled) {
+  function setAtcBlocked(scope, blocked) {
     var buttons = scope.querySelectorAll(
       '#product-add-to-cart, [data-btn-addtocart], [data-mm-sticky-atc], form[data-type="add-to-cart-form"] [name="add"]'
     );
     buttons.forEach(function (btn) {
-      if (!enabled) {
+      if (blocked) {
         btn.setAttribute('data-mm-qty-blocked', '1');
         btn.setAttribute('aria-disabled', 'true');
       } else {
@@ -95,44 +101,70 @@
     });
   }
 
-  function validateInput(input, opts) {
-    opts = opts || {};
-    var raw = String(input.value ?? '').trim();
-    var ok = isIntegerString(raw) && parsePositiveInt(raw) >= 1;
-    // Reject scientific notation / leading zeros weirdness already covered by /^\d+$/
-    if (ok && raw.length > 1 && raw.charAt(0) === '0') {
-      ok = false;
+  function syncValid(scope, value) {
+    qtyInputsIn(scope).forEach(function (inp) {
+      inp.value = String(value);
+      inp.dataset.mmLastValid = String(value);
+      inp.dataset.mmQtyState = 'valid';
+      if (!inp.getAttribute('step')) inp.setAttribute('step', '1');
+      if (!inp.getAttribute('min')) inp.setAttribute('min', '1');
+    });
+  }
+
+  function updatePlusMinus(input) {
+    var host = input.closest('quantity-input') || input.closest('.quantity__container') || input.parentElement;
+    if (!host) return;
+    var plus = host.querySelector('button[name="plus"], .plus.btn-quantity');
+    var minus = host.querySelector('button[name="minus"], .minus.btn-quantity');
+    var max = inventoryMax(input);
+    var value = parsePositiveInt(input.value);
+    if (plus) {
+      var atMax = Number.isFinite(max) && Number.isFinite(value) && value >= max;
+      plus.disabled = !!atMax;
+      plus.setAttribute('aria-disabled', atMax ? 'true' : 'false');
     }
-    if (!ok) {
-      showError(input, true);
-      setAtcEnabled(scopeRoot(input), false);
-      if (opts.restore) {
-        var last = parsePositiveInt(input.dataset.mmLastValid || '1') || 1;
-        input.value = String(last);
-        syncAll(scopeRoot(input), last);
-        // Keep error visible briefly so customer sees why it was restored
-        window.setTimeout(function () {
-          showError(input, false);
-          setAtcEnabled(scopeRoot(input), true);
-          input.dispatchEvent(new Event('change', { bubbles: true }));
-        }, opts.restoreDelay || 0);
-      }
+    if (minus) {
+      var atMin = Number.isFinite(value) && value <= 1;
+      minus.disabled = !!atMin;
+      minus.setAttribute('aria-disabled', atMin ? 'true' : 'false');
+    }
+  }
+
+  /**
+   * Evaluate raw field value. Does NOT mutate the input.
+   * @returns {{ ok: boolean, value?: number, reason?: string, max?: number, message: string }}
+   */
+  function evaluate(input) {
+    var raw = String(input.value ?? '').trim();
+    if (raw === '') {
+      return { ok: false, reason: 'empty', message: msgMin() };
+    }
+    if (!isIntegerString(raw) || (raw.length > 1 && raw.charAt(0) === '0')) {
+      return { ok: false, reason: 'invalid', message: msgInvalid() };
+    }
+    var value = parseInt(raw, 10);
+    if (!Number.isFinite(value) || value < 1) {
+      return { ok: false, reason: 'min', message: msgMin() };
+    }
+    var max = inventoryMax(input);
+    if (Number.isFinite(max) && value > max) {
+      return { ok: false, reason: 'max', max: max, message: msgMax(max) };
+    }
+    return { ok: true, value: value, message: '' };
+  }
+
+  function applyEvaluation(input, result) {
+    var scope = scopeRoot(input);
+    if (!result.ok) {
+      showError(input, result.message);
+      setAtcBlocked(scope, true);
+      updatePlusMinus(input);
       return false;
     }
-    var value = parsePositiveInt(raw);
-    // Inventory max only when a real positive max is published (never treat 0 as max)
-    var maxAttr = input.getAttribute('max');
-    var inv = parseInt(input.dataset.inventoryQuantity, 10);
-    var max = NaN;
-    if (maxAttr != null && maxAttr !== '' && Number(maxAttr) > 0) max = parseInt(maxAttr, 10);
-    else if (Number.isFinite(inv) && inv > 0) max = inv;
-    if (Number.isFinite(max) && value > max) {
-      value = max;
-      input.value = String(value);
-    }
-    showError(input, false);
-    syncAll(scopeRoot(input), value);
-    setAtcEnabled(scopeRoot(input), true);
+    showError(input, '');
+    syncValid(scope, result.value);
+    setAtcBlocked(scope, false);
+    updatePlusMinus(input);
     return true;
   }
 
@@ -141,48 +173,84 @@
     if (!input || !input.classList || !input.classList.contains('quantity__input')) return;
     if (input.closest('[data-cart-quantity], .cart-item-qty-input, #halo-cart-sidebar')) return;
 
-    if (event.type === 'input') {
-      var raw = String(input.value ?? '');
-      if (raw === '') {
-        showError(input, true);
-        setAtcEnabled(scopeRoot(input), false);
-        return;
-      }
-      if (!isIntegerString(raw)) {
-        showError(input, true);
-        setAtcEnabled(scopeRoot(input), false);
-        return;
-      }
-      showError(input, false);
-      setAtcEnabled(scopeRoot(input), true);
-      return;
-    }
+    // Never restore/clamp on input/change/blur — keep customer-typed value
+    var result = evaluate(input);
+    applyEvaluation(input, result);
 
-    if (event.type === 'change' || event.type === 'blur') {
-      validateInput(input, { restore: true, restoreDelay: event.type === 'blur' ? 50 : 0 });
-    }
+    // If valid, let Ella's change handler update subtotal (it will re-read the value).
+    // If invalid, variants.js returns early and leaves last valid subtotal on screen.
   }
 
-  function blockInvalidAtc(event) {
+  function blockIfInvalid(event) {
     var btn = event.target.closest(
       '#product-add-to-cart, [data-btn-addtocart], [data-mm-sticky-atc], form[data-type="add-to-cart-form"] [name="add"]'
     );
-    if (!btn) return;
-    var scope = scopeRoot(btn);
+    var form = event.target.closest && event.target.closest('form[data-type="add-to-cart-form"]');
+    if (!btn && !(event.type === 'submit' && form)) return;
+
+    var scope = scopeRoot(btn || form);
     var inputs = qtyInputsIn(scope);
     if (!inputs.length) return;
     var primary = inputs[0];
-    if (!validateInput(primary, { restore: true })) {
+    var result = evaluate(primary);
+
+    if (!result.ok) {
       event.preventDefault();
       event.stopPropagation();
       if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
-      showError(primary, true);
+      applyEvaluation(primary, result);
       primary.focus();
       return false;
     }
-    // Ensure submitted value is the validated integer
-    var v = parsePositiveInt(primary.value);
-    syncAll(scope, v);
+
+    // Only sync when valid — submitted qty matches visible
+    syncValid(scope, result.value);
+    setAtcBlocked(scope, false);
+  }
+
+  function onCustomInvalid(event) {
+    var input = event.target;
+    if (!input || !input.classList || !input.classList.contains('quantity__input')) return;
+    var detail = event.detail || {};
+    var result;
+    if (detail.reason === 'max' && detail.max) {
+      result = { ok: false, reason: 'max', max: detail.max, message: msgMax(detail.max) };
+    } else if (detail.reason === 'min' || detail.reason === 'empty') {
+      result = { ok: false, reason: detail.reason, message: msgMin() };
+    } else {
+      result = evaluate(input);
+      if (result.ok) result = { ok: false, reason: 'invalid', message: msgInvalid() };
+    }
+    applyEvaluation(input, result);
+  }
+
+  function onCustomValid(event) {
+    var input = event.target;
+    if (!input || !input.classList || !input.classList.contains('quantity__input')) return;
+    var result = evaluate(input);
+    applyEvaluation(input, result);
+  }
+
+  function onPlusClick(event) {
+    var plus = event.target.closest('button[name="plus"], .plus.btn-quantity');
+    if (!plus) return;
+    var host = plus.closest('quantity-input') || plus.closest('.quantity__container');
+    var input = host && host.querySelector('.quantity__input');
+    if (!input) return;
+    if (input.closest('[data-cart-quantity], #halo-cart-sidebar')) return;
+    var max = inventoryMax(input);
+    var value = parsePositiveInt(input.value);
+    if (Number.isFinite(max) && Number.isFinite(value) && value >= max) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+      applyEvaluation(input, {
+        ok: false,
+        reason: 'max',
+        max: max,
+        message: msgMax(max)
+      });
+    }
   }
 
   function enhance() {
@@ -195,25 +263,40 @@
       if (!input.dataset.mmLastValid) {
         var v = parsePositiveInt(input.value) || 1;
         input.dataset.mmLastValid = String(v);
-        input.value = String(v);
+        if (parsePositiveInt(input.value)) input.value = String(v);
       }
       ensureErrorEl(input);
+      var result = evaluate(input);
+      if (result.ok) {
+        showError(input, '');
+        setAtcBlocked(scopeRoot(input), false);
+      }
+      updatePlusMinus(input);
     });
   }
 
+  // Capture phase: validate before Ella's blur-normalization race (and before submit)
   document.addEventListener('input', onQtyEvent, true);
   document.addEventListener('change', onQtyEvent, true);
   document.addEventListener('blur', onQtyEvent, true);
-  document.addEventListener('click', blockInvalidAtc, true);
-  document.addEventListener('mm:qty-invalid', function (e) {
-    if (e.target && e.target.classList && e.target.classList.contains('quantity__input')) {
-      showError(e.target, true);
-      window.setTimeout(function () {
-        showError(e.target, false);
-        setAtcEnabled(scopeRoot(e.target), true);
-      }, 2200);
+  document.addEventListener('pointerdown', blockIfInvalid, true);
+  document.addEventListener('click', blockIfInvalid, true);
+  document.addEventListener('submit', blockIfInvalid, true);
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    var input = event.target;
+    if (!input || !input.classList || !input.classList.contains('quantity__input')) return;
+    if (input.closest('[data-cart-quantity], #halo-cart-sidebar')) return;
+    var result = evaluate(input);
+    if (!result.ok) {
+      event.preventDefault();
+      event.stopPropagation();
+      applyEvaluation(input, result);
     }
-  });
+  }, true);
+  document.addEventListener('click', onPlusClick, true);
+  document.addEventListener('mm:qty-invalid', onCustomInvalid);
+  document.addEventListener('mm:qty-valid', onCustomValid);
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', enhance);
