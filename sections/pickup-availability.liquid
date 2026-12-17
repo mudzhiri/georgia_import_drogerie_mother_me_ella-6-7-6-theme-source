@@ -1,10 +1,10 @@
 {%- assign pick_up_availabilities = product_variant.store_availabilities | where: 'pick_up_enabled', true -%}
 
 {%- comment -%}
-  Soften internal location labels (e.g. GEO WAREHOUSE) for storefront copy.
-  Do not invent hours or addresses — only rename known warehouse codes.
+  MM-007.4: Soften internal location labels; never output warehouse street address
+  in public HTML (checkout native pickup address is a separate platform limit).
 {%- endcomment -%}
-{%- capture mm_pickup_label_tbilisi -%}{{ 'products.product.trust.pickup_location_tbilisi' | t }}{%- endcapture -%}
+{%- capture mm_pickup_label_tbilisi -%}{{ 'products.product.pickup_availability.location_tbilisi' | t }}{%- endcapture -%}
 {%- if mm_pickup_label_tbilisi == blank or mm_pickup_label_tbilisi contains 'Translation missing' -%}
   {%- assign mm_pickup_label_tbilisi = 'თბილისი' -%}
 {%- endif -%}
@@ -29,13 +29,9 @@
                     </span>
                 </p>
                 <div class="pickup-availability-content">
-                    <p class="caption">{{ closest_location.pick_up_time }}</p>
+                    <p class="caption">{{ 'products.product.pickup_availability.method_free' | t }}</p>
                     <button id="ShowPickupAvailabilityDrawer" class="pickup-availability-button link link-underline" aria-haspopup="dialog">
-                        {%- if pick_up_availabilities.size == 1 -%}
-                            {{ 'products.product.pickup_availability.view_store_info' | t }}
-                        {%- else -%}
-                            {{ 'products.product.pickup_availability.check_other_stores' | t }}
-                        {%- endif -%}
+                        {{ 'products.product.pickup_availability.view_pickup_info' | t }}
                     </button>
                 </div>
             {%- else -%}
@@ -47,7 +43,7 @@
                 {%- if pick_up_availabilities.size > 1 -%}
                     <div class="pickup-availability-content">
                         <button id="ShowPickupAvailabilityDrawer" class="pickup-availability-button link link-underline" aria-haspopup="dialog">
-                            {{ 'products.product.pickup_availability.check_other_stores' | t }}
+                            {{ 'products.product.pickup_availability.view_pickup_info' | t }}
                         </button>
                     </div>
                 {%- endif -%}
@@ -60,7 +56,7 @@
                 {%- render 'icon-close' -%}
             </button>
             <div class="pickup-availability-drawer-title" id="PickupAvailabilityHeading">
-                {{ product_variant.product.title | escape }}
+                {{ 'products.product.pickup_availability.drawer_title' | t }}
             </div>
         </div>
         <div class="pickup-availability-wrapper custom-scrollbar">
@@ -89,19 +85,22 @@
                         -%}
                         <li class="pickup-availability-list__item">
                             <h3 class="pickup-availability-heading">{{ mm_item_name | escape }}</h3>
-                                <p class="pickup-availability-preview">
-                                    {%- if availability.available -%}
-                                        {% render 'icon-tick' %} {{ 'products.product.pickup_availability.pick_up_available' | t }}, {{ availability.pick_up_time | downcase }}
-                                    {%- endif -%}
-                                </p>
-                            {%- assign address = availability.location.address -%}
-                            <address class="pickup-availability-address">
-                                {{ address | format_address }}
-
-                                {%- if address.phone.size > 0 -%}
-                                    <p>{{ address.phone }}</p>
+                            <p class="pickup-availability-preview">
+                                {%- if availability.available -%}
+                                    {% render 'icon-tick' %} {{ 'products.product.pickup_availability.method_free' | t }}
                                 {%- endif -%}
-                            </address>
+                            </p>
+                            {%- comment -%} Never render location.address / format_address / phone here. {%- endcomment -%}
+                            <div class="pickup-availability-privacy">
+                                <p>{{ 'products.product.pickup_availability.appointment_required' | t }}</p>
+                                <p>{{ 'products.product.pickup_availability.appointment_time' | t }}</p>
+                                <p>{{ 'products.product.pickup_availability.address_on_request' | t }}</p>
+                                <p>
+                                    <a href="mailto:{{ 'products.product.pickup_availability.contact_email' | t }}">
+                                      {{ 'products.product.pickup_availability.contact_email' | t }}
+                                    </a>
+                                </p>
+                            </div>
                         </li>
                     {%- endfor -%}
                 </ul>
