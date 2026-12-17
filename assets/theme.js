@@ -4056,21 +4056,23 @@
                 var $target = $(event.currentTarget),
                     productId = $target.attr('data-cart-quantity-id'),
                     productLine = $target.data('line'),
-                    quantity = parseInt($target.val()),
+                    rawQty = String($target.val() == null ? '' : $target.val()).trim(),
                     stock = parseInt($target.data('inventory-quantity')),
                     index = $target.data('index');
-                let enoughInStock = true;
 
                 if ($target.parents('.quick-order-list__contents').length) return;
-               
-                if (stock < quantity && stock > 0) {
-                  var arrayInVarName = `cart_selling_array_${event.currentTarget.closest('cart-update-quantity').dataset.product}`,
-                    itemInArray = window[arrayInVarName],
-                    itemStatus = itemInArray[event.currentTarget.closest('cart-update-quantity').dataset.variant];
-                  if(itemStatus == 'deny') {
-                    quantity = stock;
-                    enoughInStock = false;
-                  }
+
+                // MM-013: do not parseInt-truncate or silent-clamp. Invalid values are gated
+                // earlier by mm-cart-quantity.js (capture). Defense-in-depth here.
+                if (!/^\d+$/.test(rawQty)) {
+                    return;
+                }
+                var quantity = parseInt(rawQty, 10);
+                if (!Number.isFinite(quantity) || quantity < 1) {
+                    return;
+                }
+                if (Number.isFinite(stock) && stock > 0 && quantity > stock) {
+                    return;
                 }
 
                 Shopify.changeItem(productLine, quantity, index, (cart) => {
@@ -4081,7 +4083,6 @@
                     } else if($body.hasClass('cart-sidebar-show')) {
                         halo.updateSidebarCart(cart);
                     }
-                    if (!enoughInStock) halo.showWarning(`${ window.cartStrings.addProductOutQuantity.replace('[maxQuantity]', quantity) }`)
                 });
             });
         },

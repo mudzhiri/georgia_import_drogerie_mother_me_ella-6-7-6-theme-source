@@ -594,14 +594,20 @@ class UpdateQuantity extends HTMLElement {
         event.preventDefault();
         const $target = event.target
         let el_input = $target.parentElement.querySelector('.quantity');
-        const value = Number(el_input.value);
+        // MM-013: integer-only step; never silent-clamp overstock for cart qty inputs.
+        const raw = String(el_input.value ?? '').trim();
+        let value = /^\d+$/.test(raw) ? parseInt(raw, 10) : NaN;
+        if (!Number.isFinite(value) || value < 1) {
+            if (el_input.hasAttribute('data-cart-quantity')) return;
+            value = 1;
+        }
         const inStockNumber = Number(el_input.dataset.inventoryQuantity);
         const buttonAdd = $target.closest('.product-form')?.querySelector('[data-btn-addtocart]');
         let newVal, checkAvailabel = false;
 
         const policyArray = document.body.matches('.quickshop-popup-show') ? window[`quick_shop_policy_array_${this.input.dataset.product}`] : window[`cart_selling_array_${this.dataset.product}`],
             currentId = document.body.matches('.quickshop-popup-show') ? this.closest('.productView-options').querySelector('[name="id"]').value : this.input.dataset.cartQuantityId,
-            thisVariantStatus = policyArray[currentId];
+            thisVariantStatus = policyArray && policyArray[currentId];
 
         buttonAdd?.dataset.available == 'false' || buttonAdd?.dataset.available == undefined ? checkAvailabel = true : checkAvailabel = false;
 
@@ -609,9 +615,16 @@ class UpdateQuantity extends HTMLElement {
         else if ($target.matches('.minus')) newVal = value - 1;
         else newVal = value;
 
-        if (newVal < 0 ) newVal = 1;
+        if (newVal < 1) {
+            if (el_input.hasAttribute('data-cart-quantity')) return;
+            newVal = 1;
+        }
 
-        if (newVal > inStockNumber && checkAvailabel && thisVariantStatus == 'deny') {
+        if (newVal > inStockNumber && inStockNumber > 0 && checkAvailabel && thisVariantStatus == 'deny') {
+            if (el_input.hasAttribute('data-cart-quantity')) {
+                // Do not clamp — mm-cart-quantity shows inline error / blocks update.
+                return;
+            }
             const message = getInputMessage(inStockNumber);
             showWarning(message, warningTime);
             newVal = inStockNumber

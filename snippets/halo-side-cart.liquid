@@ -150,12 +150,12 @@
                                 </span>
                             </div>
                             <cart-update-quantity class="previewCartItem-qty" data-product="{{ item.product_id }}" data-variant="{{ item.variant.id }}">
-                                <label class="form-label hiddenLabels" for="upsell-update-{{ item.id }}">
+                                <label class="form-label hiddenLabels" for="drawer-qty-{{ item.id }}">
                                     {{ 'sections.cart.heading.quantity' | t }}
                                 </label>
-                                <a role="link" aria-disabled="true" class="minus btn-quantity" data-minus-quantity-cart=""></a>
-                                <input class="form-input quantity" name="quantity" id="upsell-update-{{ item.id }}" data-qtt-id1="quantity{{ item.id }}" value="{{ item.quantity }}" type="number"{% if item.variant.inventory_management != null and item.variant.inventory_quantity > 0 %} data-inventory-quantity="{{ item.variant.inventory_quantity }}"{% endif %} data-cart-quantity data-cart-quantity-id="{{ item.id }}" data-line="{{ item.key }}" data-index="{{ item.index | plus: 1 }}"/>
-                                <a role="link" aria-disabled="true" class="plus btn-quantity" data-plus-quantity-cart=""></a>
+                                <a href="javascript:void(0)" role="button" class="minus btn-quantity" data-minus-quantity-cart="" aria-label="{{ 'products.product.quantity.decrease' | t: product: item.product.title }}"></a>
+                                <input class="form-input quantity" name="quantity" id="drawer-qty-{{ item.id }}" data-qtt-id1="quantity{{ item.id }}" value="{{ item.quantity }}" type="number" min="1" step="1" inputmode="numeric" pattern="[0-9]*"{% if item.variant.inventory_management != null and item.variant.inventory_quantity > 0 %} max="{{ item.variant.inventory_quantity }}" data-inventory-quantity="{{ item.variant.inventory_quantity }}"{% endif %} data-cart-quantity data-cart-quantity-id="{{ item.id }}" data-line="{{ item.key }}" data-index="{{ item.index | plus: 1 }}" data-mm-last-confirmed="{{ item.quantity }}"/>
+                                <a href="javascript:void(0)" role="button" class="plus btn-quantity" data-plus-quantity-cart="" aria-label="{{ 'products.product.quantity.increase' | t: product: item.product.title }}"></a>
                             </cart-update-quantity>
                             {%- if has_qty_rules or has_vol_pricing -%}
                                 <quantity-popover class="quantity-popover-container">
