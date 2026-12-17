@@ -315,9 +315,36 @@
                                     <strong>{{ 'customer.order.fulfillment_status' | t }}:</strong>
                                     {{ order.fulfillment_status_label }}
                                 </p>
-                                <address>
-                                    {{ order.shipping_address | format_address }}
-                                </address>
+                                {%- comment -%}
+                                  MM-007.4: Pickup orders often store the warehouse location as
+                                  shipping_address — do not print that street in account HTML.
+                                {%- endcomment -%}
+                                {%- liquid
+                                  assign mm_order_is_pickup = false
+                                  for shipping_method in order.shipping_methods
+                                    assign mm_sm_title = shipping_method.title | downcase
+                                    if mm_sm_title contains 'pickup' or mm_sm_title contains 'pick up' or mm_sm_title contains 'pick-up' or mm_sm_title contains 'თვითგატან'
+                                      assign mm_order_is_pickup = true
+                                    endif
+                                  endfor
+                                -%}
+                                {%- if mm_order_is_pickup -%}
+                                  <div class="mm-order-pickup-privacy">
+                                    <p>{{ 'products.product.pickup_availability.method_free' | t }}</p>
+                                    <p>{{ 'products.product.pickup_availability.appointment_required' | t }}</p>
+                                    <p>{{ 'products.product.pickup_availability.appointment_time' | t }}</p>
+                                    <p>{{ 'products.product.pickup_availability.address_on_request' | t }}</p>
+                                    <p>
+                                      <a href="mailto:{{ 'products.product.pickup_availability.contact_email' | t }}">
+                                        {{ 'products.product.pickup_availability.contact_email' | t }}
+                                      </a>
+                                    </p>
+                                  </div>
+                                {%- else -%}
+                                  <address>
+                                      {{ order.shipping_address | format_address }}
+                                  </address>
+                                {%- endif -%}
                             </div>
                         </div>
                     </div>
