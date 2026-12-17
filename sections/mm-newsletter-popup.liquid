@@ -3,8 +3,16 @@
 
 {%- liquid
   assign enabled = section.settings.enable_popup
-  assign delay_ms = section.settings.delay_seconds | default: 3 | times: 1000
   assign dismiss_days = section.settings.dismiss_days | default: 14
+  # MM-011: auto-open only on homepage + collection templates
+  assign nl_page_eligible = false
+  if request.page_type == 'index' or request.page_type == 'collection'
+    assign nl_page_eligible = true
+  endif
+  assign nl_subscribed = false
+  if customer and customer.accepts_marketing
+    assign nl_subscribed = true
+  endif
 
   assign eyebrow = section.settings.eyebrow
   if eyebrow == blank
@@ -76,7 +84,10 @@
     class="mm-nl"
     data-mm-nl
     data-mm-nl-enabled="true"
-    data-mm-nl-delay="{{ delay_ms }}"
+    data-mm-nl-auto="{% if nl_page_eligible %}true{% else %}false{% endif %}"
+    data-mm-nl-page-eligible="{% if nl_page_eligible %}true{% else %}false{% endif %}"
+    data-mm-nl-page-type="{{ request.page_type | escape }}"
+    data-mm-nl-subscribed="{% if nl_subscribed %}true{% else %}false{% endif %}"
     data-mm-nl-days="{{ dismiss_days }}"
     data-mm-nl-key="mm-nl-dismissed-v1"
     aria-hidden="true"
@@ -205,13 +216,18 @@
       "default": true
     },
     {
+      "type": "paragraph",
+      "content": "MM-011: Auto-open uses intelligent timing (25s active browsing + 40% scroll or 2nd eligible visit). Only homepage and collection pages. Theme delay setting is unused."
+    },
+    {
       "type": "range",
       "id": "delay_seconds",
-      "label": "Delay before open (seconds)",
+      "label": "Legacy delay (unused — kept for settings compatibility)",
       "min": 1,
       "max": 20,
       "step": 1,
-      "default": 3
+      "default": 3,
+      "info": "Auto timing is enforced in mm-newsletter-popup.js (25s active + engagement)."
     },
     {
       "type": "range",
