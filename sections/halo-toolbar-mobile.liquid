@@ -70,6 +70,34 @@
                             </span>
                             <span class="text visually-hidden">{{ 'general.search.search' | t }}</span>
                           </button>
+                        {%- elsif action_icon == 'cart' and settings.show_quick_cart -%}
+                          {%- comment -%} MM-014: native button opens #halo-cart-sidebar (Enter/Space) {%- endcomment -%}
+                          <button
+                            type="button"
+                            class="mm-toolbar-cart"
+                            data-cart-sidebar
+                            aria-haspopup="dialog"
+                            aria-controls="halo-cart-sidebar"
+                            aria-expanded="false"
+                            aria-label="{% if text != blank %}{{ text | escape }}{% else %}{{ 'accessibility.cart' | t }}{% endif %}"
+                          >
+                            <span class="icon" aria-hidden="true">
+                              {%- if icon != blank -%}
+                                {{ icon }}
+                              {%- endif -%}
+                              <div
+                                class="cart-count-bubble mm-toolbar-cart-bubble{% if cart.item_count == 0 %} is-empty{% endif %}"
+                                aria-hidden="true"
+                                {% if cart.item_count == 0 %}hidden{% endif %}
+                              >
+                                <span class="mm-toolbar-cart-count" data-cart-count>{%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}{{ 'sections.cart.item_99' | t }}{%- endif -%}</span>
+                              </div>
+                            </span>
+                            {%- if text != blank -%}
+                              <span class="text visually-hidden">{{ text | escape }}</span>
+                            {%- endif -%}
+                            <span class="visually-hidden" data-mm-cart-count-label>{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
+                          </button>
                         {%- else -%}
                         <a
                           {%- if text != blank %} aria-label="{{ text | escape }}"{% endif -%}
@@ -82,11 +110,7 @@
                           {%- elsif link != blank -%}
                             href="{{ link }}"
                           {%- elsif action_icon == 'cart' -%}
-                            {%- if settings.show_quick_cart -%}
-                              role="link" aria-disabled="true" data-cart-sidebar
-                            {%- else -%}
-                              href="{{ routes.cart_url }}" class="list-item-cart"
-                            {%- endif -%}
+                            href="{{ routes.cart_url }}" class="list-item-cart"
                           {%- elsif block.type == 'content' -%}
                             role="link" aria-disabled="true" data-bar-content
                           {%- else -%}
@@ -272,8 +296,36 @@
     .halo-sticky-toolbar-mobile .list-item--badge > a,
     .halo-sticky-toolbar-mobile a.list-item-wishlist,
     .halo-sticky-toolbar-mobile a[data-cart-sidebar],
-    .halo-sticky-toolbar-mobile a.list-item-cart {
+    .halo-sticky-toolbar-mobile a.list-item-cart,
+    .halo-sticky-toolbar-mobile button.mm-toolbar-cart {
       position: relative;
+    }
+
+    /* MM-014: cart trigger as button — match toolbar link chrome */
+    .halo-sticky-toolbar-mobile button.mm-toolbar-cart {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: inherit;
+      width: 100%;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      line-height: inherit;
+      text-align: center;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .halo-sticky-toolbar-mobile button.mm-toolbar-cart:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
     }
 
     .halo-sticky-toolbar-mobile .mm-toolbar-wishlist-bubble.wishlist-count-bubble {
