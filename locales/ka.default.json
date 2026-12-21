@@ -760,6 +760,7 @@
       "filter_search_brand": "ბრენდის ძებნა",
       "filter_badges": "პროდუქტის ნიშნები",
       "filter_value_labels": {
+        "bestseller": "ბესტსელერი",
         "body_oil": "სხეულის ზეთი",
         "gift_card": "სასაჩუქრე ბარათი",
         "gift_cards": "სასაჩუქრე ბარათები",
