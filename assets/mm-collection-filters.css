@@ -827,39 +827,54 @@
   border-radius: 4px;
 }
 
-.mm-filters__empty {
-  margin: 16px 0 0;
-  padding: 20px 18px;
-  border: 1px solid var(--mm-f-border);
-  border-radius: 14px;
-  background: var(--mm-f-surface);
-  color: var(--mm-f-muted);
+/* MM-017: empty-state SSoT is .mm-collection-empty in the product grid (not .mm-filters__empty). */
+.mm-collection-empty {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 36rem;
+  margin: 1.5rem auto 2rem;
+  padding: 1.75rem 1.25rem 2rem;
+  text-align: center;
+}
+
+.mm-collection-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto 0.85rem;
+  color: var(--mm-f-muted, #5c6b63);
+}
+
+.mm-collection-empty__icon svg {
+  display: block;
+}
+
+.mm-collection-empty__count {
+  margin: 0 0 0.5rem;
+  color: var(--mm-f-muted, #5c6b63);
   font-family: var(--mm-font-sans, 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif);
   font-size: var(--mm-font-size-body, 16px);
-  line-height: var(--mm-line-height-body, 1.6);
-  letter-spacing: normal;
-  text-align: center;
-}
-
-.mm-filters__empty a {
-  color: var(--mm-f-ink);
-  font-weight: 600;
-}
-
-.mm-collection-empty {
-  text-align: center;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .mm-collection-empty__title {
-  margin: 0 0 10px;
+  margin: 0 0 0.55rem;
   color: var(--mm-f-ink, #242d29);
-  font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+  font-family: var(--mm-font-sans, 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif);
+  font-size: clamp(1.1rem, 2.4vw, 1.35rem);
+  font-weight: 700;
   line-height: 1.35;
 }
 
 .mm-collection-empty__text {
-  margin: 0 0 18px;
+  margin: 0 0 1.25rem;
   color: var(--mm-f-muted, #5c6b63);
+  font-family: var(--mm-font-sans, 'Noto Sans Georgian', 'Noto Sans', system-ui, sans-serif);
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
 .mm-collection-empty__actions {
@@ -871,8 +886,14 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0.65rem 1.25rem;
+  min-width: 44px;
+  padding: 0.7rem 1.35rem;
   text-decoration: none;
+}
+
+.mm-collection-empty__cta:focus-visible {
+  outline: 2px solid var(--mm-f-ink, #242d29);
+  outline-offset: 3px;
 }
 
 /* Mobile panel — bottom sheet */
@@ -1204,8 +1225,7 @@ body.template-search #MainContent {
     font-weight: 600;
   }
 
-  .mm-filters__chips,
-  .mm-filters__empty {
+  .mm-filters__chips {
     margin-top: 12px;
   }
 

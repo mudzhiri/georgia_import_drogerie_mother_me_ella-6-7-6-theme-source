@@ -1,5 +1,9 @@
 {%- comment -%}
-  MM-003 — distinguish a genuinely empty collection from a filtered zero-results state.
+  MM-017 — Single source of truth for collection empty states in the product grid.
+
+  - Genuine empty collection (no products at all): browse-all CTA
+  - Filtered zero results (active filters): one primary clear-filters CTA
+  Do not render a filtered empty state when there are no active filters.
 
   Accepts: collection (optional; defaults to global collection)
 {%- endcomment -%}
@@ -18,10 +22,59 @@
   if mm_col != blank and mm_col.all_products_count == 0
     assign mm_genuine_empty = true
   endif
+
+  assign mm_active_filter_count = 0
+  if mm_col != blank
+    for filter in mm_col.filters
+      assign mm_param = filter.param_name | downcase
+      if mm_param contains 't.category'
+        continue
+      endif
+      if filter.type == 'price_range'
+        if filter.min_value.value != nil or filter.max_value.value != nil
+          assign mm_active_filter_count = mm_active_filter_count | plus: 1
+        endif
+      else
+        assign mm_active_filter_count = mm_active_filter_count | plus: filter.active_values.size
+      endif
+    endfor
+  endif
+
+  assign mm_filtered_empty = false
+  if mm_genuine_empty == false and mm_active_filter_count > 0
+    assign mm_filtered_empty = true
+  endif
+
+  assign mm_clear_url = mm_col.url
+  assign mm_sort_for_clear = mm_col.sort_by | default: mm_col.default_sort_by
+  if request.params.sort_by != blank
+    assign mm_sort_for_clear = request.params.sort_by
+  endif
+  if mm_sort_for_clear != blank
+    if mm_clear_url contains '?'
+      assign mm_clear_url = mm_clear_url | append: '&sort_by=' | append: mm_sort_for_clear
+    else
+      assign mm_clear_url = mm_clear_url | append: '?sort_by=' | append: mm_sort_for_clear
+    endif
+  endif
+
+  assign mm_empty_heading_id = 'mm-collection-empty-heading'
 -%}
 {%- if mm_genuine_empty -%}
-  <div class="mm-collection-empty" role="status" data-mm-collection-empty="genuine">
-    <h2 class="mm-collection-empty__title title">
+  <div
+    class="mm-collection-empty"
+    role="status"
+    data-mm-collection-empty="genuine"
+    aria-labelledby="{{ mm_empty_heading_id }}"
+  >
+    <div class="mm-collection-empty__icon" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" focusable="false">
+        <circle cx="18" cy="18" r="9.5" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M25.5 25.5L32 32" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M14 18h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2 id="{{ mm_empty_heading_id }}" class="mm-collection-empty__title title">
       {{ 'sections.collection_template.empty_collection_title' | t }}
     </h2>
     <p class="mm-collection-empty__text">
@@ -35,12 +88,37 @@
       </p>
     {%- endif -%}
   </div>
-{%- else -%}
-  <div class="mm-collection-empty mm-collection-empty--filtered" role="status" data-mm-collection-empty="filtered">
-    <h2 class="title">
+{%- elsif mm_filtered_empty -%}
+  <div
+    class="mm-collection-empty mm-collection-empty--filtered"
+    role="status"
+    data-mm-collection-empty="filtered"
+    aria-labelledby="{{ mm_empty_heading_id }}"
+  >
+    <div class="mm-collection-empty__icon" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" focusable="false">
+        <circle cx="18" cy="18" r="9.5" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M25.5 25.5L32 32" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M14 18h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <p class="mm-collection-empty__count">
+      {{ 'sections.collection_template.product_count_simple' | t: count: mm_col.products_count }}
+    </p>
+    <h2 id="{{ mm_empty_heading_id }}" class="mm-collection-empty__title title">
       {{ 'sections.collection_template.empty' | t }}
-      <br>
-      {{ 'sections.collection_template.use_fewer_filters_html' | t: link: mm_col.url, class: 'link-underline link' }}
     </h2>
+    <p class="mm-collection-empty__text">
+      {{ 'sections.collection_template.empty_filtered_text' | t }}
+    </p>
+    <p class="mm-collection-empty__actions">
+      <a
+        class="button button--primary mm-collection-empty__cta"
+        href="{{ mm_clear_url }}"
+        data-mm-filters-reset
+      >
+        {{ 'sections.collection_template.reset_filters' | t }}
+      </a>
+    </p>
   </div>
 {%- endif -%}
