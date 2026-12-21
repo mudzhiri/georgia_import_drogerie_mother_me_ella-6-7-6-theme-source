@@ -97,18 +97,20 @@
       var handle = btn.getAttribute('data-wishlist-handle');
       var on = list.indexOf(handle) !== -1;
       btn.classList.toggle('wishlist-added', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var pressed = on ? 'true' : 'false';
+      if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed);
       var label = labelsFor(btn, on);
       if (label) {
-        btn.setAttribute('aria-label', label);
-        btn.setAttribute('title', label);
+        if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
+        if (btn.getAttribute('title') !== label) btn.setAttribute('title', label);
         var text = btn.querySelector('.text');
-        if (text) text.textContent = label;
+        if (text && text.textContent !== label) text.textContent = label;
       }
     });
 
     document.querySelectorAll('[data-wishlist-count]').forEach(function (el) {
-      el.textContent = String(list.length);
+      var countText = String(list.length);
+      if (el.textContent !== countText) el.textContent = countText;
       var bubble = el.closest('.wishlist-count-bubble');
       if (bubble) {
         if (list.length) bubble.removeAttribute('hidden');
