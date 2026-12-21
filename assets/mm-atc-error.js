@@ -122,6 +122,10 @@
     }
 
     var msg = data.message;
+    var already = i18n.alreadyInCart;
+    if (already && (String(desc || '').indexOf(already) !== -1 || String(msg || '').indexOf(already) !== -1)) {
+      return already;
+    }
 
     if (!isTechnical(desc)) {
       return isInventoryRelated(desc) ? i18n.inventory || desc : desc;
@@ -129,6 +133,10 @@
 
     if (!isTechnical(msg) && !/^cart error$/i.test(String(msg))) {
       return isInventoryRelated(msg) ? i18n.inventory || msg : msg;
+    }
+
+    if (already && data.status === 422 && String(desc || '') === already) {
+      return already;
     }
 
     if (isInventoryRelated(desc) || isInventoryRelated(msg) || data.status === 422) {
