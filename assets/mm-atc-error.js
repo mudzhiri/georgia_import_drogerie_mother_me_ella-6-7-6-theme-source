@@ -122,13 +122,21 @@
     }
 
     var msg = data.message;
+    var already = i18n.alreadyInCart;
+    if (already && (String(desc || '').indexOf(already) !== -1 || String(msg || '').indexOf(already) !== -1)) {
+      return already;
+    }
 
     if (!isTechnical(desc)) {
-      return isInventoryRelated(desc) ? i18n.inventory || desc : desc;
+      return desc;
     }
 
     if (!isTechnical(msg) && !/^cart error$/i.test(String(msg))) {
-      return isInventoryRelated(msg) ? i18n.inventory || msg : msg;
+      return msg;
+    }
+
+    if (already && data.status === 422 && String(desc || '') === already) {
+      return already;
     }
 
     if (isInventoryRelated(desc) || isInventoryRelated(msg) || data.status === 422) {
@@ -151,6 +159,10 @@
     var message = error.message || error;
     if (message && typeof message === 'object') {
       return mapResponse(message);
+    }
+
+    if (i18n.alreadyInCart && String(message || '').indexOf(i18n.alreadyInCart) !== -1) {
+      return i18n.alreadyInCart;
     }
 
     if (isTechnical(message)) return i18n.generic;

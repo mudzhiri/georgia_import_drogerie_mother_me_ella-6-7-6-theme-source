@@ -15,6 +15,7 @@
   var inflightByVariant = {};
   var origFetch = window.fetch.bind(window);
   var patchedShopify = false;
+  var patchedJquery = false;
 
   function strings() {
     return window.mmAtcErrorStrings || {};
@@ -79,19 +80,25 @@
     return NaN;
   }
 
+  function findFormForVariant(variantId) {
+    if (!variantId) return null;
+    var form =
+      document.querySelector('[data-mm-product-form][data-mm-variant-id="' + variantId + '"]') ||
+      null;
+    if (form) return form;
+    var idInput = document.querySelector(
+      'form[data-mm-product-form] input[name="id"][value="' + variantId + '"], form[action*="/cart/add"] input[name="id"][value="' + variantId + '"]'
+    );
+    return idInput ? idInput.closest('form') : null;
+  }
+
   /**
    * @returns {{ tracked: boolean, policy: string, available: number } | null}
    */
   function resolveLimit(variantId, hint) {
     hint = hint || {};
-    var form = hint.form || null;
+    var form = hint.form || findFormForVariant(variantId);
     var button = hint.button || null;
-    if (!form && variantId) {
-      form =
-        document.querySelector('[data-mm-product-form][data-mm-variant-id="' + variantId + '"]') ||
-        document.querySelector('form[data-mm-product-form] input[name="id"][value="' + variantId + '"]') &&
-          document.querySelector('form[data-mm-product-form] input[name="id"][value="' + variantId + '"]').closest('form');
-    }
     if (!button && form) button = form.querySelector('[data-mm-add-to-cart], [data-btn-addtocart], [name="add"]');
     var productId =
       hint.productId ||
@@ -132,7 +139,7 @@
     if (policy === 'continue') {
       return { tracked: tracked, policy: 'continue', available: available };
     }
-    // Deny (or unknown policy with a known positive stock): enforce displayed stock.
+    // Deny (or unknown policy with a known stock figure): enforce displayed stock.
     if (Number.isFinite(available) && available >= 0 && policy !== 'continue') {
       return { tracked: true, policy: policy || 'deny', available: available };
     }
@@ -149,7 +156,10 @@
       return Promise.resolve(cartCache);
     }
     return origFetch(root + 'cart.js', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error('cart.js ' + r.status);
+        return r.json();
+      })
       .then(function (cart) {
         cartCache = cart;
         cartCacheAt = Date.now();
@@ -229,28 +239,44 @@
     }
   }
 
-  function revertVariantQty(cart, variantId, available) {
-    var line = 0;
-    var idx = 0;
-    (cart.items || []).forEach(function (item, i) {
-      if (!line && String(item.variant_id || item.id) === String(variantId)) {
-        line = i + 1;
-        idx = i;
-      }
-    });
-    if (!line) return Promise.resolve(cart);
-    var body = JSON.stringify({ line: line, quantity: available });
+  function changeLine(keyOrLine, quantity) {
     return origFetch(root + 'cart/change.js', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: body
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (next) {
-        invalidateCart();
-        return next;
-      });
+      body: JSON.stringify({ id: keyOrLine, quantity: quantity })
+    }).then(function (r) {
+      return r.json();
+    });
+  }
+
+  function revertVariantQty(cart, variantId, available) {
+    var extra = cartQtyForVariant(cart, variantId) - available;
+    if (extra <= 0) return Promise.resolve(cart);
+
+    var lines = [];
+    (cart.items || []).forEach(function (item, i) {
+      if (String(item.variant_id || item.id) === String(variantId)) {
+        lines.push({ key: item.key || i + 1, quantity: Number(item.quantity) || 0 });
+      }
+    });
+
+    var chain = Promise.resolve(cart);
+    for (var i = lines.length - 1; i >= 0; i--) {
+      (function (line) {
+        chain = chain.then(function (current) {
+          var still = cartQtyForVariant(current, variantId) - available;
+          if (still <= 0) return current;
+          var reduce = Math.min(line.quantity, still);
+          var nextQty = Math.max(0, line.quantity - reduce);
+          return changeLine(line.key, nextQty);
+        });
+      })(lines[i]);
+    }
+    return chain.then(function (next) {
+      invalidateCart();
+      return next;
+    });
   }
 
   function verifyAfterAdd(variantId, hint) {
@@ -270,8 +296,25 @@
     });
   }
 
-  function guardAdd(variantId, quantity, hint) {
+  function blockedPayload(message) {
+    return {
+      status: 422,
+      message: 'Cart Error',
+      description: message || msgAlready()
+    };
+  }
+
+  function hintFromDom(variantId, hint) {
     hint = hint || {};
+    if (!hint.form) hint.form = findFormForVariant(variantId);
+    if (!hint.button && hint.form) {
+      hint.button = hint.form.querySelector('[data-mm-add-to-cart], [data-btn-addtocart], [name="add"]');
+    }
+    return hint;
+  }
+
+  function guardAdd(variantId, quantity, hint) {
+    hint = hintFromDom(variantId, hint || {});
     variantId = parseId(variantId);
     if (!Number.isFinite(variantId)) {
       return Promise.resolve({ ok: true });
@@ -288,7 +331,7 @@
     });
   }
 
-  function parseAddBody(init, input) {
+  function parseAddBody(init) {
     var qty = 1;
     var id = NaN;
     try {
@@ -310,13 +353,79 @@
           id = parseId(params.get('id'));
           qty = parseInt(params.get('quantity') || '1', 10) || 1;
         }
+      } else if (init && init.body && typeof init.body === 'object' && !(init.body instanceof Blob)) {
+        id = parseId(init.body.id);
+        qty = parseInt(init.body.quantity || 1, 10) || 1;
       }
     } catch (e) { /* ignore */ }
     return { id: id, quantity: qty };
   }
 
+  function parseJqueryData(data) {
+    if (data == null) return { id: NaN, quantity: 1 };
+    if (typeof data === 'string') return parseAddBody({ body: data });
+    if (typeof FormData !== 'undefined' && data instanceof FormData) return parseAddBody({ body: data });
+    if (typeof data === 'object') {
+      if (data.items && data.items[0]) {
+        return {
+          id: parseId(data.items[0].id),
+          quantity: parseInt(data.items[0].quantity || 1, 10) || 1
+        };
+      }
+      return {
+        id: parseId(data.id),
+        quantity: parseInt(data.quantity || 1, 10) || 1
+      };
+    }
+    return { id: NaN, quantity: 1 };
+  }
+
   function isCartAddUrl(url) {
     return /\/cart\/add(\.js)?(\?|$)/.test(String(url || ''));
+  }
+
+  function runLockedAdd(variantId, quantity, hint, doAdd) {
+    hint = hintFromDom(variantId, hint || {});
+    variantId = parseId(variantId);
+    if (!Number.isFinite(variantId)) return doAdd();
+    return withVariantLock(variantId, function () {
+      return fetchCart(true)
+        .then(
+          function (cart) {
+            var gate = evaluate(variantId, quantity, cart, hint);
+            if (!gate.ok) {
+              showBlocked(hint, gate.message);
+              return { blocked: true, message: gate.message, cart: cart };
+            }
+            return doAdd().then(function (result) {
+              return verifyAfterAdd(variantId, hint).then(
+                function (verified) {
+                  invalidateCart();
+                  if (!verified.ok) {
+                    showBlocked(hint, verified.message || msgAlready());
+                    return {
+                      blocked: true,
+                      message: verified.message || msgAlready(),
+                      cart: verified.cart,
+                      result: result
+                    };
+                  }
+                  return { blocked: false, result: result, cart: verified.cart };
+                },
+                function () {
+                  return { blocked: false, result: result };
+                }
+              );
+            });
+          },
+          function () {
+            // cart.js unavailable: still let Shopify answer the add.
+            return doAdd().then(function (result) {
+              return { blocked: false, result: result };
+            });
+          }
+        );
+    });
   }
 
   function patchFetch() {
@@ -327,51 +436,104 @@
         return origFetch(input, init);
       }
       var parsed = parseAddBody(init, input);
-      var hint = { form: null, button: null };
-      return guardAdd(parsed.id, parsed.quantity, hint).then(function (gate) {
-        if (!gate.ok) {
-          var payload = {
-            status: 422,
-            message: 'Cart Error',
-            description: gate.message
-          };
-          return new Response(JSON.stringify(payload), {
+      var hint = hintFromDom(parsed.id, {});
+      return runLockedAdd(parsed.id, parsed.quantity, hint, function () {
+        return origFetch(input, init);
+      }).then(function (outcome) {
+        if (outcome.blocked) {
+          return new Response(JSON.stringify(blockedPayload(outcome.message)), {
             status: 422,
             headers: { 'Content-Type': 'application/json' }
           });
         }
-        return origFetch(input, init).then(function (response) {
-          return response
-            .clone()
-            .json()
-            .then(function (data) {
-              if (!response.ok || (data && (data.status || data.message === 'Cart Error'))) {
-                invalidateCart();
-                return response;
-              }
-              return verifyAfterAdd(parsed.id, hint).then(function (verified) {
-                invalidateCart();
-                if (!verified.ok) {
-                  var blocked = {
-                    status: 422,
-                    message: 'Cart Error',
-                    description: verified.message || msgAlready()
-                  };
-                  return new Response(JSON.stringify(blocked), {
-                    status: 422,
-                    headers: { 'Content-Type': 'application/json' }
-                  });
-                }
-                document.dispatchEvent(new CustomEvent('cart-update', { detail: verified.cart }));
-                return response;
-              });
-            })
-            .catch(function () {
-              return response;
-            });
-        });
+        return outcome.result;
       });
     };
+  }
+
+  function fakeJqXhr(message) {
+    var payload = blockedPayload(message);
+    return {
+      status: 422,
+      statusText: 'error',
+      responseText: JSON.stringify(payload),
+      responseJSON: payload
+    };
+  }
+
+  function patchJqueryAjax() {
+    if (patchedJquery || !window.jQuery || typeof window.jQuery.ajax !== 'function') return;
+    if (window.jQuery.ajax.__mmInventory) {
+      patchedJquery = true;
+      return;
+    }
+    patchedJquery = true;
+    var $ = window.jQuery;
+    var origAjax = $.ajax;
+    function wrappedAjax(url, options) {
+      var opts;
+      var requestUrl;
+      if (typeof url === 'object') {
+        opts = url;
+        requestUrl = opts && opts.url;
+      } else {
+        opts = options || {};
+        requestUrl = url || opts.url;
+      }
+      if (!isCartAddUrl(requestUrl) || (opts && opts.__mmInventoryBypass)) {
+        return origAjax.apply($, arguments);
+      }
+
+      var parsed = parseJqueryData(opts.data);
+      var hint = hintFromDom(parsed.id, {});
+      var dfd = $.Deferred();
+      var jqXHR = dfd.promise();
+      jqXHR.abort = function () {};
+      jqXHR.readyState = 1;
+
+      runLockedAdd(parsed.id, parsed.quantity, hint, function () {
+        return new Promise(function (resolve, reject) {
+          var inner = {};
+          var key;
+          for (key in opts) {
+            if (Object.prototype.hasOwnProperty.call(opts, key)) inner[key] = opts[key];
+          }
+          inner.success = undefined;
+          inner.error = undefined;
+          inner.complete = undefined;
+          origAjax.call($, inner).done(function (data, textStatus, xhr) {
+            resolve({ data: data, textStatus: textStatus, xhr: xhr });
+          }).fail(function (xhr, textStatus, errorThrown) {
+            reject({ xhr: xhr, textStatus: textStatus, errorThrown: errorThrown });
+          });
+        });
+      })
+        .then(function (outcome) {
+          if (outcome.blocked) {
+            var fake = fakeJqXhr(outcome.message);
+            if (typeof opts.error === 'function') opts.error(fake, 'error', outcome.message);
+            if (typeof opts.complete === 'function') opts.complete(fake, 'error');
+            dfd.reject(fake, 'error', outcome.message);
+            return;
+          }
+          var pack = outcome.result || {};
+          if (typeof opts.success === 'function') opts.success(pack.data, pack.textStatus, pack.xhr);
+          if (typeof opts.complete === 'function') opts.complete(pack.xhr, pack.textStatus);
+          dfd.resolve(pack.data, pack.textStatus, pack.xhr);
+        })
+        .catch(function (err) {
+          var xhr = err && err.xhr ? err.xhr : fakeJqXhr(strings().generic);
+          var textStatus = (err && err.textStatus) || 'error';
+          var thrown = (err && err.errorThrown) || textStatus;
+          if (typeof opts.error === 'function') opts.error(xhr, textStatus, thrown);
+          if (typeof opts.complete === 'function') opts.complete(xhr, textStatus);
+          dfd.reject(xhr, textStatus, thrown);
+        });
+
+      return jqXHR;
+    }
+    wrappedAjax.__mmInventory = true;
+    $.ajax = wrappedAjax;
   }
 
   function patchShopifyAddItem() {
@@ -381,31 +543,18 @@
     window.Shopify.addItem = function (variant_id, quantity, $target, callback, input) {
       var button = $target && $target.get ? $target.get(0) : $target;
       var form = button && button.closest ? button.closest('form') : null;
-      var hint = { button: button, form: form };
+      var hint = hintFromDom(variant_id, { button: button, form: form });
       var self = this;
-      var args = arguments;
       guardAdd(variant_id, quantity || 1, hint).then(function (gate) {
         if (!gate.ok) {
+          if ($target && $target.removeClass) $target.removeClass('is-loading');
           if (button) {
             button.classList.remove('is-loading');
             button.removeAttribute('aria-busy');
           }
           return;
         }
-        orig.apply(self, args);
-        // After theme success path, verify authoritative cart (Ajax may oversell).
-        window.setTimeout(function () {
-          verifyAfterAdd(variant_id, hint).then(function (verified) {
-            invalidateCart();
-            if (!verified.ok) {
-              showBlocked(hint, verified.message || msgAlready());
-              if (window.halo && typeof window.halo.updateSidebarCart === 'function' && verified.cart) {
-                window.halo.updateSidebarCart(verified.cart);
-              }
-              document.dispatchEvent(new CustomEvent('cart-update', { detail: verified.cart }));
-            }
-          });
-        }, 50);
+        orig.call(self, variant_id, quantity, $target, callback, input);
       });
     };
   }
@@ -422,13 +571,13 @@
         var inCart = cartQtyForVariant(cart, variantId);
         var remaining = Math.max(0, available - inCart);
         input.setAttribute('data-mm-remaining', String(remaining));
-        // Keep MM-012 max as total stock; ATC guard uses remaining.
       });
     }).catch(function () {});
   }
 
   function boot() {
     patchFetch();
+    patchJqueryAjax();
     patchShopifyAddItem();
     syncPdpRemaining();
   }
@@ -447,7 +596,10 @@
   } else {
     boot();
   }
-  window.addEventListener('load', patchShopifyAddItem);
+  window.addEventListener('load', function () {
+    patchJqueryAjax();
+    patchShopifyAddItem();
+  });
 
   window.mmInventory = {
     evaluate: evaluate,

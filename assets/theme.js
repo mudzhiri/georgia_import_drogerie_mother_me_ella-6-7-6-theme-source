@@ -3537,7 +3537,7 @@
                             const remainingQuantity = maxQuantity - currentQuantity;
                             const qtyMessage = remainingQuantity > 0
                                 ? window.cartStrings.addProductOutQuantity.replace('[maxQuantity]', remainingQuantity)
-                                : ((window.mmAtcErrorStrings && window.mmAtcErrorStrings.inventory) || window.cartStrings.addProductOutQuantity2);
+                                : ((window.mmAtcErrorStrings && window.mmAtcErrorStrings.alreadyInCart) || (window.mmAtcErrorStrings && window.mmAtcErrorStrings.inventory) || window.cartStrings.addProductOutQuantity2);
                             throw { type: 'inventory', message: qtyMessage };
                         }
                     } else {
