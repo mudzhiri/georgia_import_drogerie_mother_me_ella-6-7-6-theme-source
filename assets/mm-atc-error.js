@@ -128,11 +128,11 @@
     }
 
     if (!isTechnical(desc)) {
-      return isInventoryRelated(desc) ? i18n.inventory || desc : desc;
+      return desc;
     }
 
     if (!isTechnical(msg) && !/^cart error$/i.test(String(msg))) {
-      return isInventoryRelated(msg) ? i18n.inventory || msg : msg;
+      return msg;
     }
 
     if (already && data.status === 422 && String(desc || '') === already) {
