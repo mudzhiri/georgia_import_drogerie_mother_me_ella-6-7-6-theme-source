@@ -56,7 +56,8 @@
     var maps = [
       window['cart_selling_array_' + productId],
       window['selling_array_' + productId],
-      window['quick_shop_policy_array_' + productId]
+      window['quick_shop_policy_array_' + productId],
+      window['quick_view_selling_array_' + productId]
     ];
     for (var i = 0; i < maps.length; i++) {
       var map = maps[i];
@@ -68,7 +69,8 @@
   function readInvenQty(productId, variantId) {
     var maps = [
       window['product_inven_array_' + productId],
-      window['quick_shop_inven_array_' + productId]
+      window['quick_shop_inven_array_' + productId],
+      window['quick_view_inven_array_' + productId]
     ];
     for (var i = 0; i < maps.length; i++) {
       var map = maps[i];
@@ -275,8 +277,28 @@
     }
     return chain.then(function (next) {
       invalidateCart();
+      refreshCartUi(next);
       return next;
     });
+  }
+
+  function refreshCartUi(cart) {
+    if (!cart) return;
+    var count = cart.item_count;
+    document.querySelectorAll('[data-cart-count]').forEach(function (el) {
+      el.textContent = String(count);
+      var bubble = el.closest('.cart-count-bubble');
+      if (bubble) {
+        bubble.classList.toggle('is-empty', !count);
+        if (count) bubble.removeAttribute('hidden');
+        else bubble.setAttribute('hidden', '');
+      }
+    });
+    if (window.halo && typeof window.halo.updateSidebarCart === 'function') {
+      window.halo.updateSidebarCart(cart);
+    }
+    document.dispatchEvent(new CustomEvent('cart:updated', { detail: { cart: cart } }));
+    document.dispatchEvent(new CustomEvent('cart-update', { detail: { cart: cart } }));
   }
 
   function verifyAfterAdd(variantId, hint) {
@@ -353,12 +375,86 @@
           id = parseId(params.get('id'));
           qty = parseInt(params.get('quantity') || '1', 10) || 1;
         }
+      } else if (init && typeof URLSearchParams !== 'undefined' && init.body instanceof URLSearchParams) {
+        id = parseId(init.body.get('id'));
+        qty = parseInt(init.body.get('quantity') || '1', 10) || 1;
       } else if (init && init.body && typeof init.body === 'object' && !(init.body instanceof Blob)) {
         id = parseId(init.body.id);
         qty = parseInt(init.body.quantity || 1, 10) || 1;
       }
     } catch (e) { /* ignore */ }
     return { id: id, quantity: qty };
+  }
+
+  function resolveAddPayload(input, init) {
+    var parsed = parseAddBody(init);
+    if (Number.isFinite(parsed.id)) return Promise.resolve(parsed);
+    if (typeof Request !== 'undefined' && input instanceof Request) {
+      return input
+        .clone()
+        .text()
+        .then(function (text) {
+          var fromText = parseAddBody({ body: text });
+          if (Number.isFinite(fromText.id)) return fromText;
+          return input
+            .clone()
+            .formData()
+            .then(function (fd) {
+              return parseAddBody({ body: fd });
+            })
+            .catch(function () {
+              return fromText;
+            });
+        })
+        .catch(function () {
+          return parsed;
+        });
+    }
+    return Promise.resolve(parsed);
+  }
+
+  function finishUnknownVerify(id, hint, result) {
+    var fallbackHint = hintFromDom(id, hint || {});
+    return verifyAfterAdd(id, fallbackHint).then(
+      function (verified) {
+        invalidateCart();
+        if (!verified.ok) {
+          showBlocked(fallbackHint, verified.message || msgAlready());
+          return {
+            blocked: true,
+            message: verified.message || msgAlready(),
+            cart: verified.cart,
+            result: result
+          };
+        }
+        return { blocked: false, result: result, cart: verified.cart };
+      },
+      function () {
+        return { blocked: false, result: result };
+      }
+    );
+  }
+
+  function verifyUnknownAdd(result, hint) {
+    if (result && result.data && (result.data.variant_id || result.data.id) && !result.data.status) {
+      var packId = parseId(result.data.variant_id || result.data.id);
+      if (Number.isFinite(packId)) return finishUnknownVerify(packId, hint, result);
+    }
+    if (!result || typeof result.clone !== 'function') {
+      return Promise.resolve({ blocked: false, result: result });
+    }
+    return result
+      .clone()
+      .json()
+      .then(function (data) {
+        if (!data || data.status) return { blocked: false, result: result };
+        var id = parseId(data.variant_id || data.id);
+        if (!Number.isFinite(id)) return { blocked: false, result: result };
+        return finishUnknownVerify(id, hint, result);
+      })
+      .catch(function () {
+        return { blocked: false, result: result };
+      });
   }
 
   function parseJqueryData(data) {
@@ -387,7 +483,11 @@
   function runLockedAdd(variantId, quantity, hint, doAdd) {
     hint = hintFromDom(variantId, hint || {});
     variantId = parseId(variantId);
-    if (!Number.isFinite(variantId)) return doAdd();
+    if (!Number.isFinite(variantId)) {
+      return doAdd().then(function (result) {
+        return verifyUnknownAdd(result, hint);
+      });
+    }
     return withVariantLock(variantId, function () {
       return fetchCart(true)
         .then(
@@ -435,18 +535,19 @@
       if (!isCartAddUrl(url) || init.__mmInventoryBypass) {
         return origFetch(input, init);
       }
-      var parsed = parseAddBody(init, input);
-      var hint = hintFromDom(parsed.id, {});
-      return runLockedAdd(parsed.id, parsed.quantity, hint, function () {
-        return origFetch(input, init);
-      }).then(function (outcome) {
-        if (outcome.blocked) {
-          return new Response(JSON.stringify(blockedPayload(outcome.message)), {
-            status: 422,
-            headers: { 'Content-Type': 'application/json' }
-          });
-        }
-        return outcome.result;
+      return resolveAddPayload(input, init).then(function (parsed) {
+        var hint = hintFromDom(parsed.id, {});
+        return runLockedAdd(parsed.id, parsed.quantity, hint, function () {
+          return origFetch(input, init);
+        }).then(function (outcome) {
+          if (outcome.blocked) {
+            return new Response(JSON.stringify(blockedPayload(outcome.message)), {
+              status: 422,
+              headers: { 'Content-Type': 'application/json' }
+            });
+          }
+          return outcome.result;
+        });
       });
     };
   }
@@ -554,7 +655,23 @@
           }
           return;
         }
-        orig.call(self, variant_id, quantity, $target, callback, input);
+        orig.call(self, variant_id, quantity, $target, function (lineItem) {
+          window.mmInventory.verifyAfterAdd(variant_id, hint).then(function (verified) {
+            if (!verified.ok) {
+              showBlocked(hint, verified.message || msgAlready());
+              if ($target && $target.removeClass) $target.removeClass('is-loading');
+              if (button) {
+                button.classList.remove('is-loading');
+                button.removeAttribute('aria-busy');
+              }
+              return;
+            }
+            if (typeof callback === 'function') callback(lineItem);
+            else if (window.Shopify && typeof window.Shopify.onItemAdded === 'function') {
+              window.Shopify.onItemAdded(lineItem);
+            }
+          });
+        }, input);
       });
     };
   }
