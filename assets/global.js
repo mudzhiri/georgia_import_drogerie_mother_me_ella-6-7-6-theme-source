@@ -413,6 +413,10 @@ Shopify.onError = function(XMLHttpRequest, textStatus, message, $target) {
     var friendly = window.mmAtcError
         ? window.mmAtcError.mapResponse(data)
         : null;
+    var alreadyInCart = window.mmAtcErrorStrings && window.mmAtcErrorStrings.alreadyInCart;
+    if (alreadyInCart && (String(friendly || '').indexOf(alreadyInCart) !== -1 || String(data.description || '').indexOf(alreadyInCart) !== -1 || String(message || '').indexOf(alreadyInCart) !== -1)) {
+        friendly = alreadyInCart;
+    }
 
     if (!friendly || (window.mmAtcError && window.mmAtcError.isTechnical(friendly))) {
         if (textStatus === 'timeout' || (textStatus === 'error' && !(XMLHttpRequest && XMLHttpRequest.responseText))) {

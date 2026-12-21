@@ -161,6 +161,10 @@
       return mapResponse(message);
     }
 
+    if (i18n.alreadyInCart && String(message || '').indexOf(i18n.alreadyInCart) !== -1) {
+      return i18n.alreadyInCart;
+    }
+
     if (isTechnical(message)) return i18n.generic;
     if (isInventoryRelated(message)) return i18n.inventory || message;
     return String(message);
