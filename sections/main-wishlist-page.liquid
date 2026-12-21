@@ -57,6 +57,13 @@
                 {{ page.title | escape }}
             </h1>
         {%- endif -%}
+        <div
+            class="visually-hidden"
+            data-mm-wishlist-status
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+        ></div>
         <div class="halo-page-content halo-wishlist-content">
             <div class="wishlist-table-wrapper{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--slide-in{% endif %}">
                 <div class="product-listing" data-wishlist-container>
@@ -240,7 +247,7 @@
                                 <span class="mm-wishlist-empty__icon" aria-hidden="true">{% render 'icon-heart-2' %}</span>
                                 <p class="mm-wishlist-empty__text">${window.wishlist.empty}</p>
                                 <div class="mm-wishlist-empty__actions">
-                                    <a class="mm-wishlist-empty__btn" href="${window.routes.collection_all || '/'}">
+                                    <a class="mm-wishlist-empty__btn button-continue" href="${window.routes.collection_all || '/collections/all'}">
                                         ${window.wishlist.continue_shopping}
                                     </a>
                                 </div>

@@ -3,8 +3,9 @@
   Accepts: product
 {%- endcomment -%}
 {%- liquid
-  assign mm_wl_add = 'wishlist.general.add' | t
-  assign mm_wl_remove = 'wishlist.general.remove' | t
+  assign mm_wl_title = product.title | strip
+  assign mm_wl_add = 'wishlist.general.add_named' | t: title: mm_wl_title
+  assign mm_wl_remove = 'wishlist.general.remove_named' | t: title: mm_wl_title
 -%}
 <button
   type="button"
@@ -12,6 +13,7 @@
   data-wishlist
   data-wishlist-handle="{{ product.handle | escape }}"
   data-product-id="{{ product.id }}"
+  data-mm-wl-title="{{ mm_wl_title | escape }}"
   title="{{ mm_wl_add | escape }}"
   aria-label="{{ mm_wl_add | escape }}"
   aria-pressed="false"
