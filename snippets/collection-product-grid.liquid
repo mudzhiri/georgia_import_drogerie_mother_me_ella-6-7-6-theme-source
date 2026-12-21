@@ -199,7 +199,7 @@
                     {%- endif -%}
                     {%- if collection.products.size == 0 -%}
                         <div class="collection collection--empty{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--slide-in{% endif %}" id="main-collection-product-grid" data-id="{{ section.id }}">
-                            <p class="collection-product-count ">{{ 'sections.collection_template.product_count' | t: count: collection.products_count, total: collection.all_products_count }}</p>
+                            {%- comment -%} MM-017: count + empty copy owned by mm-collection-empty-state (avoid duplicate status). {%- endcomment -%}
                             <div class="collection-product-wrapper">
                                 {% render 'mm-collection-empty-state', mm_empty_collection: collection %}
                             </div>
