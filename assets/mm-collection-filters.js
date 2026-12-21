@@ -574,11 +574,21 @@
       if (open) {
         this.lastFocus = this.openBtn || document.activeElement;
         lockBackgroundScroll();
+        // Sync inert synchronously so background cannot receive programmatic focus
+        // before the first paint / focus move into the dialog.
         if (window.mmA11yOverlays && typeof window.mmA11yOverlays.syncInert === 'function') {
           window.mmA11yOverlays.syncInert();
         }
         const closeBtn = this.root.querySelector('.mm-filters__panel-close');
-        if (closeBtn) closeBtn.focus();
+        if (closeBtn) {
+          try {
+            closeBtn.focus({ preventScroll: true });
+          } catch (_) {
+            try {
+              closeBtn.focus();
+            } catch (e) {}
+          }
+        }
         this.trapFocus();
       } else {
         this.releaseFocusTrap();
