@@ -217,8 +217,10 @@
         show: {{ settings.show_wishlist }},
         add: `{{ 'wishlist.general.add' | t }}`,
         added: `{{ 'wishlist.general.added' | t }}`,
+        remove: `{{ 'wishlist.general.remove' | t }}`,
         empty: `{{ 'wishlist.general.empty' | t }}`,
-        continue_shopping: `{{ 'wishlist.general.continue_shopping' | t }}`
+        continue_shopping: `{{ 'wishlist.general.continue_shopping' | t }}`,
+        removed_status: `{{ 'wishlist.general.removed_status' | t: title: '__TITLE__' }}`
     };
     window.pagination = {
         style: {{ settings.pagination_style }},
