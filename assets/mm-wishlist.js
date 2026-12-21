@@ -8,6 +8,7 @@
 
   var STORAGE_KEY = 'wishlistItem';
   var syncTimer = null;
+  var wishlistDomObserver = null;
 
   function readRaw() {
     try {
@@ -143,14 +144,18 @@
     return region;
   }
 
-  function announceRemoval(title) {
+  function announceRemoval(emptyAfter) {
     var region = ensureStatusRegion();
-    var template =
+    var removed =
       (window.wishlist && window.wishlist.removed_status) ||
-      'პროდუქტი __TITLE__ სურვილების სიიდან ამოიშალა';
-    var message = String(template).split('__TITLE__').join(title || '');
+      'პროდუქტი ამოშლილია სურვილების სიიდან.';
+    var message = String(removed).replace(/\s+/g, ' ').trim();
+    if (emptyAfter) {
+      var empty = ((window.wishlist && window.wishlist.empty) || '').replace(/\s+/g, ' ').trim();
+      if (empty) message = (message + ' ' + empty).trim();
+    }
     region.textContent = '';
-    region.textContent = message.replace(/\s+/g, ' ').trim();
+    region.textContent = message;
   }
 
   function wishlistItemButtons() {
@@ -180,9 +185,7 @@
     return document.activeElement === el;
   }
 
-  function restoreFocusAfterRemoval(plan) {
-    if (!plan || !plan.keyboard) return;
-
+  function findFocusTarget(plan) {
     var buttons = wishlistItemButtons();
     var target = null;
 
@@ -207,19 +210,60 @@
       target = emptyCta();
     }
 
-    if (!target) return;
-    focusWithoutScroll(target);
+    return target || null;
+  }
+
+  function restoreFocusAfterRemoval(plan) {
+    if (!plan || !plan.keyboard) return;
+
+    var settled = false;
+    var observer = null;
+
+    function finish(target) {
+      if (settled) return;
+      if (!target) return;
+      if (!focusWithoutScroll(target) && document.activeElement !== target) return;
+      settled = true;
+      if (observer) observer.disconnect();
+    }
+
+    function tryRestore() {
+      if (settled) return;
+      finish(findFocusTarget(plan));
+    }
+
+    tryRestore();
+    if (settled) return;
+
+    observer = new MutationObserver(tryRestore);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    window.requestAnimationFrame(function () {
+      tryRestore();
+      window.requestAnimationFrame(tryRestore);
+    });
   }
 
   function renderEmptyWishlist(wishlistContainer) {
     if (!wishlistContainer || !window.wishlist) return;
     wishlistContainer.classList.add('is-empty');
+    var root = wishlistContainer.closest('[data-section-type="wishlist"]') || document;
     var emptyText = window.wishlist.empty || '';
     var continueText = window.wishlist.continue_shopping || '';
     var continueUrl =
       (window.routes && window.routes.collection_all) || '/collections/all';
+    var kidsUrl = (root.getAttribute && root.getAttribute('data-wishlist-kids-url')) || '';
+    var mamasUrl = (root.getAttribute && root.getAttribute('data-wishlist-mamas-url')) || '';
+    var kidsLabel = (root.getAttribute && root.getAttribute('data-wishlist-kids-label')) || '';
+    var mamasLabel = (root.getAttribute && root.getAttribute('data-wishlist-mamas-label')) || '';
+    var linksHtml = '';
+    if (kidsUrl && kidsLabel) {
+      linksHtml += '<li><a class="mm-wishlist-empty__link" href="' + kidsUrl + '">' + kidsLabel + '</a></li>';
+    }
+    if (mamasUrl && mamasLabel) {
+      linksHtml += '<li><a class="mm-wishlist-empty__link" href="' + mamasUrl + '">' + mamasLabel + '</a></li>';
+    }
     wishlistContainer.innerHTML =
-      '<div class="mm-wishlist-empty" role="status">' +
+      '<div class="mm-wishlist-empty">' +
       '<p class="mm-wishlist-empty__text">' +
       emptyText +
       '</p>' +
@@ -228,9 +272,21 @@
       continueUrl +
       '">' +
       continueText +
-      '</a></div></div>';
+      '</a></div>' +
+      (linksHtml ? '<ul class="mm-wishlist-empty__links">' + linksHtml + '</ul>' : '') +
+      '</div>';
     var footer = document.querySelector('[data-wishlist-footer]');
     if (footer) footer.style.display = 'none';
+  }
+
+  function watchWishlistDom() {
+    if (!isWishlistPage() || wishlistDomObserver) return;
+    var host = document.querySelector('[data-wishlist-container]');
+    if (!host) return;
+    wishlistDomObserver = new MutationObserver(function () {
+      syncButtons(getList());
+    });
+    wishlistDomObserver.observe(host, { childList: true, subtree: true });
   }
 
   function onClick(event) {
@@ -246,21 +302,22 @@
     var list = getList();
     var idx = list.indexOf(handle);
     var adding = idx === -1;
-    var title = productTitleFor(btn);
     var pageButtons = isWishlistPage() ? wishlistItemButtons() : [];
     var pageIndex = pageButtons.indexOf(btn);
     var keyboard = event.detail === 0;
     var focusPlan = null;
+    var emptyAfter = false;
 
     if (!adding && isWishlistPage()) {
       var nextBtn = pageIndex >= 0 ? pageButtons[pageIndex + 1] : null;
       var prevBtn = pageIndex > 0 ? pageButtons[pageIndex - 1] : null;
+      emptyAfter = list.length === 1;
       focusPlan = {
         keyboard: keyboard,
         index: pageIndex,
         nextHandle: nextBtn ? nextBtn.getAttribute('data-wishlist-handle') : '',
         prevHandle: prevBtn ? prevBtn.getAttribute('data-wishlist-handle') : '',
-        emptyAfter: list.length === 1
+        emptyAfter: emptyAfter
       };
     }
 
@@ -293,7 +350,7 @@
       document.dispatchEvent(new CustomEvent('updatepagination', { bubbles: true }));
 
       if (isWishlistPage()) {
-        announceRemoval(title);
+        announceRemoval(emptyAfter);
       }
     }
 
@@ -305,9 +362,7 @@
     }
 
     if (focusPlan) {
-      window.requestAnimationFrame(function () {
-        restoreFocusAfterRemoval(focusPlan);
-      });
+      restoreFocusAfterRemoval(focusPlan);
     }
   }
 
@@ -315,7 +370,10 @@
     var list = getList();
     writeList(list);
     syncButtons(list);
-    if (isWishlistPage()) ensureStatusRegion();
+    if (isWishlistPage()) {
+      ensureStatusRegion();
+      watchWishlistDom();
+    }
 
     document.addEventListener('click', onClick, true);
     document.addEventListener('shopify:section:load', scheduleSync);
@@ -328,7 +386,7 @@
       if (e.key === STORAGE_KEY) scheduleSync();
     });
 
-    /* Re-sync after theme.js paints wishlist classes from the same storage key. */
+    /* Backup re-sync if a late theme script paints wishlist classes. */
     window.setTimeout(scheduleSync, 120);
     window.setTimeout(scheduleSync, 600);
   }
