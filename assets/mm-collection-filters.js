@@ -19,8 +19,36 @@
     return el.id.replace(/^shopify-section-/, '');
   };
 
-  /* No document scroll lock when the filter panel opens (brand: no scroll locks).
-     Panel is position:fixed with overlay + focus trap; page may still scroll. */
+  const setPanelInert = (panel, inert) => {
+    if (!panel) return;
+    try {
+      panel.inert = !!inert;
+    } catch (_) {
+      if (inert) panel.setAttribute('inert', '');
+      else panel.removeAttribute('inert');
+    }
+  };
+
+  const lockBackgroundScroll = () => {
+    if (document.documentElement.getAttribute('data-mm-filters-scroll-lock') === '1') return;
+    const y = window.scrollY || window.pageYOffset || 0;
+    document.documentElement.setAttribute('data-mm-filters-scroll-lock', '1');
+    document.documentElement.setAttribute('data-mm-filters-scroll-y', String(y));
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+  };
+
+  const unlockBackgroundScroll = () => {
+    if (document.documentElement.getAttribute('data-mm-filters-scroll-lock') !== '1') return;
+    const y = parseInt(document.documentElement.getAttribute('data-mm-filters-scroll-y') || '0', 10) || 0;
+    document.documentElement.removeAttribute('data-mm-filters-scroll-lock');
+    document.documentElement.removeAttribute('data-mm-filters-scroll-y');
+    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
+    try {
+      window.scrollTo(0, y);
+    } catch (_) {}
+  };
 
   const validatePrice = (form) => {
     if (!form) return true;
@@ -204,7 +232,15 @@
       this.boundCloseRequest = this.onCloseRequest.bind(this);
       this.boundDocClick = this.onDocumentClick.bind(this);
       this.boundChipClick = this.onChipClick.bind(this);
+      this.mq = window.matchMedia ? window.matchMedia('(min-width: 1025px)') : null;
+      this.onViewportChange = () => {
+        if (this.mq && this.mq.matches && this.root.classList.contains('is-panel-open')) {
+          this.setOpen(false, { discard: true });
+        }
+      };
       this.bind();
+      // Closed panel stays inert / off the accessibility tree until opened.
+      setPanelInert(this.panel, true);
     }
 
     destroy() {
@@ -213,7 +249,25 @@
       document.removeEventListener('click', this.boundDocClick);
       if (this.root) this.root.removeEventListener('click', this.boundChipClick);
       if (this.onPopState) window.removeEventListener('popstate', this.onPopState);
+      if (this.onViewportChange) {
+        window.removeEventListener('resize', this.onViewportChange);
+        if (this.mq) {
+          try {
+            this.mq.removeEventListener('change', this.onViewportChange);
+          } catch (_) {
+            try {
+              this.mq.removeListener(this.onViewportChange);
+            } catch (e) {}
+          }
+        }
+      }
       this.releaseFocusTrap();
+      if (this.root && this.root.classList.contains('is-panel-open')) {
+        this.root.classList.remove('is-panel-open');
+        unlockBackgroundScroll();
+        document.dispatchEvent(new CustomEvent('mm:overlay-close', { detail: { which: 'filters' } }));
+      }
+      setPanelInert(this.panel, true);
       if (this.abort) this.abort.abort();
     }
 
@@ -323,6 +377,16 @@
       document.addEventListener('keydown', this.boundKeydown);
       document.addEventListener('mm:filters-close-request', this.boundCloseRequest);
       document.addEventListener('click', this.boundDocClick);
+      window.addEventListener('resize', this.onViewportChange);
+      if (this.mq) {
+        try {
+          this.mq.addEventListener('change', this.onViewportChange);
+        } catch (_) {
+          try {
+            this.mq.addListener(this.onViewportChange);
+          } catch (e) {}
+        }
+      }
 
       if (this.openBtn) {
         this.openBtn.addEventListener('click', () => this.setOpen(true));
@@ -425,9 +489,18 @@
       if (!this.panel) return [];
       return Array.from(
         this.panel.querySelectorAll(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
         )
-      ).filter((el) => el.getAttribute('aria-hidden') !== 'true' && !el.closest('[hidden]'));
+      ).filter((el) => {
+        if (el.getAttribute('aria-hidden') === 'true') return false;
+        if (el.closest('[hidden], [inert]')) return false;
+        // Closed <details> contents are not part of the tab loop.
+        const details = el.closest('details');
+        if (details && details !== el && !details.open && el.tagName !== 'SUMMARY') return false;
+        const style = window.getComputedStyle(el);
+        if (style.visibility === 'hidden' || style.display === 'none') return false;
+        return true;
+      });
     }
 
     releaseFocusTrap() {
@@ -488,8 +561,10 @@
         if (open) {
           this.panel.setAttribute('role', 'dialog');
           this.panel.setAttribute('aria-modal', 'true');
+          setPanelInert(this.panel, false);
         } else {
           this.panel.removeAttribute('aria-modal');
+          setPanelInert(this.panel, true);
         }
       }
       if (this.openBtn) {
@@ -498,19 +573,40 @@
 
       if (open) {
         this.lastFocus = this.openBtn || document.activeElement;
+        lockBackgroundScroll();
+        // Sync inert synchronously so background cannot receive programmatic focus
+        // before the first paint / focus move into the dialog.
+        if (window.mmA11yOverlays && typeof window.mmA11yOverlays.syncInert === 'function') {
+          window.mmA11yOverlays.syncInert();
+        }
         const closeBtn = this.root.querySelector('.mm-filters__panel-close');
-        if (closeBtn) closeBtn.focus();
+        if (closeBtn) {
+          try {
+            closeBtn.focus({ preventScroll: true });
+          } catch (_) {
+            try {
+              closeBtn.focus();
+            } catch (e) {}
+          }
+        }
         this.trapFocus();
       } else {
         this.releaseFocusTrap();
+        unlockBackgroundScroll();
         document.dispatchEvent(new CustomEvent('mm:overlay-close', { detail: { which: 'filters' } }));
+        // Clear background inert before returning focus so the trigger is reachable.
+        if (window.mmA11yOverlays && typeof window.mmA11yOverlays.syncInert === 'function') {
+          window.mmA11yOverlays.syncInert();
+        }
         const returnTo = this.lastFocus || this.openBtn;
         if (returnTo && typeof returnTo.focus === 'function') {
-          window.setTimeout(() => {
+          try {
+            returnTo.focus({ preventScroll: true });
+          } catch (e) {
             try {
               returnTo.focus();
-            } catch (e) {}
-          }, 0);
+            } catch (err) {}
+          }
         }
       }
     }
@@ -610,6 +706,11 @@
         }
         if (nextRoot) {
           window.__mmFiltersInstance = new MmFilters(nextRoot);
+        }
+
+        unlockBackgroundScroll();
+        if (window.mmA11yOverlays && typeof window.mmA11yOverlays.syncInert === 'function') {
+          window.mmA11yOverlays.syncInert();
         }
 
         document.dispatchEvent(
