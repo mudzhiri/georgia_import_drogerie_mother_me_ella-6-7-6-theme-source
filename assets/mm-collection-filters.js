@@ -19,8 +19,6 @@
     return el.id.replace(/^shopify-section-/, '');
   };
 
-  const SCROLL_LOCK_KEY = 'mmFiltersScrollY';
-
   const setPanelInert = (panel, inert) => {
     if (!panel) return;
     try {
@@ -32,26 +30,24 @@
   };
 
   const lockBackgroundScroll = () => {
-    if (document.documentElement.dataset.mmFiltersScrollLock === '1') return;
+    if (document.documentElement.getAttribute('data-mm-filters-scroll-lock') === '1') return;
     const y = window.scrollY || window.pageYOffset || 0;
-    document.documentElement.dataset.mmFiltersScrollLock = '1';
-    document.documentElement.dataset[SCROLL_LOCK_KEY] = String(y);
+    document.documentElement.setAttribute('data-mm-filters-scroll-lock', '1');
+    document.documentElement.setAttribute('data-mm-filters-scroll-y', String(y));
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
   };
 
   const unlockBackgroundScroll = () => {
-    if (document.documentElement.dataset.mmFiltersScrollLock !== '1') return;
-    const y = parseInt(document.documentElement.dataset[SCROLL_LOCK_KEY] || '0', 10) || 0;
-    delete document.documentElement.dataset.mmFiltersScrollLock;
-    delete document.documentElement.dataset[SCROLL_LOCK_KEY];
+    if (document.documentElement.getAttribute('data-mm-filters-scroll-lock') !== '1') return;
+    const y = parseInt(document.documentElement.getAttribute('data-mm-filters-scroll-y') || '0', 10) || 0;
+    document.documentElement.removeAttribute('data-mm-filters-scroll-lock');
+    document.documentElement.removeAttribute('data-mm-filters-scroll-y');
     document.body.style.overflow = '';
     document.documentElement.style.overflow = '';
-    window.requestAnimationFrame(() => {
-      try {
-        window.scrollTo(0, y);
-      } catch (_) {}
-    });
+    try {
+      window.scrollTo(0, y);
+    } catch (_) {}
   };
 
   const validatePrice = (form) => {
@@ -588,16 +584,19 @@
         this.releaseFocusTrap();
         unlockBackgroundScroll();
         document.dispatchEvent(new CustomEvent('mm:overlay-close', { detail: { which: 'filters' } }));
+        // Clear background inert before returning focus so the trigger is reachable.
         if (window.mmA11yOverlays && typeof window.mmA11yOverlays.syncInert === 'function') {
-          window.requestAnimationFrame(() => window.mmA11yOverlays.syncInert());
+          window.mmA11yOverlays.syncInert();
         }
         const returnTo = this.lastFocus || this.openBtn;
         if (returnTo && typeof returnTo.focus === 'function') {
-          window.setTimeout(() => {
+          try {
+            returnTo.focus({ preventScroll: true });
+          } catch (e) {
             try {
               returnTo.focus();
-            } catch (e) {}
-          }, 0);
+            } catch (err) {}
+          }
         }
       }
     }

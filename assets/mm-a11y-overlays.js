@@ -17,6 +17,7 @@
   };
 
   let inertNodes = [];
+  let scheduled = 0;
 
   function filtersOpen() {
     return !!document.querySelector('.mm-filters.is-panel-open, [data-mm-filters].is-panel-open');
@@ -122,6 +123,14 @@
     dialogRoots().forEach((root) => inertSiblingsAlongPath(root));
   }
 
+  function scheduleInert() {
+    if (scheduled) cancelAnimationFrame(scheduled);
+    scheduled = requestAnimationFrame(() => {
+      scheduled = 0;
+      applyInert();
+    });
+  }
+
   function closeOthers(except) {
     if (except !== 'menu' && document.body.classList.contains(OVERLAYS.menu)) {
       document.body.classList.remove(OVERLAYS.menu);
@@ -151,19 +160,19 @@
   document.addEventListener('mm:overlay-open', (event) => {
     const which = event.detail && event.detail.which;
     if (which) closeOthers(which);
-    window.requestAnimationFrame(applyInert);
+    scheduleInert();
   });
 
   document.addEventListener('mm:overlay-close', () => {
-    window.requestAnimationFrame(applyInert);
+    scheduleInert();
   });
 
   document.addEventListener('mm:filters:updated', () => {
-    window.requestAnimationFrame(applyInert);
+    scheduleInert();
   });
 
   const observer = new MutationObserver(() => {
-    window.requestAnimationFrame(applyInert);
+    scheduleInert();
   });
 
   function init() {
