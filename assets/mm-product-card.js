@@ -100,11 +100,24 @@
     clearError(scope);
     setBusy(btn, true, addingLabel);
 
-    fetch(root + 'cart/add.js', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-      body: new FormData(form)
+    var variantId = (form.querySelector('[name="id"]') || {}).value;
+    var qty = parseInt((form.querySelector('[name="quantity"]') || {}).value || '1', 10) || 1;
+    var guard = window.mmInventory && typeof window.mmInventory.guardAdd === 'function'
+      ? window.mmInventory.guardAdd(variantId, qty, { form: form, button: btn })
+      : Promise.resolve({ ok: true });
+
+    guard.then(function (gate) {
+      if (!gate || gate.ok === false) {
+        var blocked = new Error((gate && gate.message) || errorLabel);
+        blocked.mmBlocked = true;
+        throw blocked;
+      }
+      return fetch(root + 'cart/add.js', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+        body: new FormData(form)
+      });
     })
       .then(function (res) {
         return res.json().then(function (data) {
@@ -114,7 +127,7 @@
       .then(function (result) {
         if (!result.ok || result.data.status || result.data.message === 'Cart Error') {
           var apiMsg = result.data && (result.data.description || result.data.message);
-          var technical = !apiMsg || /cannot find|cart error|invalid|not found|graphql/i.test(String(apiMsg));
+          var technical = !apiMsg || /cannot find|invalid|not found|graphql/i.test(String(apiMsg));
           throw new Error(technical ? errorLabel : apiMsg);
         }
 

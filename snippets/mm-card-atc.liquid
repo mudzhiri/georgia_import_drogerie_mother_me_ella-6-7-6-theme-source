@@ -68,6 +68,12 @@
       id="{{ mm_form_id }}"
       data-mm-product-form
       data-product-id="{{ mm_product.id }}"
+      data-mm-variant-id="{{ mm_variant.id }}"
+      {% if mm_variant.inventory_management != blank %}
+        data-mm-inventory-management="{{ mm_variant.inventory_management }}"
+        data-mm-inventory-policy="{{ mm_variant.inventory_policy }}"
+        data-mm-inventory-quantity="{{ mm_variant.inventory_quantity }}"
+      {% endif %}
     >
       <input type="hidden" name="id" value="{{ mm_variant.id }}">
       <input type="hidden" name="quantity" value="1">
