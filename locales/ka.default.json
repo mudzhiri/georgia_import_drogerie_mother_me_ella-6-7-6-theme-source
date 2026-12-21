@@ -1,3 +1,12 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin language editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "general": {
     "breadcrumb": {
@@ -364,6 +373,7 @@
       },
       "atc_error": {
         "inventory": "არჩეული რაოდენობისთვის საკმარისი მარაგი არ არის. გთხოვთ, შეამციროთ რაოდენობა და სცადოთ თავიდან.",
+        "already_in_cart": "ამ პროდუქტის ხელმისაწვდომი რაოდენობა უკვე კალათაშია.",
         "network": "კავშირის პრობლემა. გთხოვთ, სცადოთ თავიდან.",
         "generic": "პროდუქტის კალათაში დამატება ვერ მოხერხდა. გთხოვთ, სცადოთ თავიდან."
       },
