@@ -269,10 +269,13 @@
   "products": {
     "product": {
       "add_to_cart": "კალათაში დამატება",
+      "add_to_cart_named": "კალათაში დამატება: {{ title }}",
       "adding_to_cart": "ემატება...",
+      "adding_to_cart_named": "ემატება...: {{ title }}",
       "add_all_to_cart": "ყველას კალათაში დამატება",
       "adding_all_to_cart": "ყველა ემატება კალათას...",
       "added_to_cart": "დაემატა",
+      "added_to_cart_named": "დაემატა: {{ title }}",
       "add_to_cart_message": "აირჩიეთ მინიმუმ ერთი პროდუქტი!",
       "add_to_cart_success_message": "დაემატა თქვენს კალათას.",
       "add_to_cart_success_message_2": "პროდუქტი წარმატებით დაემატა კალათას",
@@ -283,6 +286,7 @@
       "submit": "გაგზავნა",
       "cancel": "გაუქმება",
       "select_variant": "არჩევა",
+      "select_variant_named": "არჩევა: {{ title }}",
       "more_sizes": "ხელმისაწვდომია სხვა ზომები",
       "measurements": "ზომები",
       "media": {
@@ -349,6 +353,7 @@
       "share": "ამ პროდუქტის გაზიარება",
       "share_copied": "ბმული დაკოპირდა",
       "sold_out": "ამოიწურა",
+      "sold_out_named": "ამოიწურა: {{ title }}",
       "sold_out_message": "ეს ვარიანტი ამოიწურა!",
       "custom": "სპეციალური ნიშანი",
       "new": "ახალი",
@@ -362,6 +367,7 @@
       "xr_button": "ნახვა თქვენს სივრცეში",
       "xr_button_label": "ნახვა თქვენს სივრცეში — იტვირთება გაძლიერებული რეალობის ფანჯარაში",
       "pre_order": "წინასწარი შეკვეთა",
+      "pre_order_named": "წინასწარი შეკვეთა: {{ title }}",
       "availability_status": {
         "in_stock": "მარაგშია",
         "out_of_stock": "არ არის მარაგში",
