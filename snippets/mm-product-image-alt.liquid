@@ -1,0 +1,60 @@
+{%- comment -%}
+  MOTHER & ME — accessible product image alt text.
+  Accepts:
+  - image: media or image object
+  - product: product object
+  - decorative: true for redundant thumbnail images inside named controls
+  Outputs unescaped alt text. Callers must escape when writing HTML.
+{%- endcomment -%}
+{%- liquid
+  assign mm_alt_out = ''
+  unless decorative
+    assign mm_raw = ''
+    if image != blank
+      assign mm_raw = image.alt | default: image.preview_image.alt | default: '' | strip
+    endif
+    assign mm_title = ''
+    assign mm_handle = ''
+    if product != blank
+      assign mm_title = product.title | default: '' | strip
+      assign mm_handle = product.handle | default: '' | strip
+    endif
+
+    assign mm_technical = false
+    if mm_raw == blank
+      assign mm_technical = true
+    endif
+    if mm_handle != blank
+      if mm_raw == mm_handle
+        assign mm_technical = true
+      endif
+      assign mm_handle_prefix = mm_handle | append: '-'
+      assign mm_raw_prefix = mm_raw | slice: 0, mm_handle_prefix.size
+      if mm_raw_prefix == mm_handle_prefix
+        assign mm_technical = true
+      endif
+    endif
+    if mm_raw contains 'http://' or mm_raw contains 'https://' or mm_raw contains '/cdn/'
+      assign mm_technical = true
+    endif
+    assign mm_raw_down = mm_raw | downcase
+    if mm_raw_down contains '.jpg' or mm_raw_down contains '.jpeg' or mm_raw_down contains '.png' or mm_raw_down contains '.webp' or mm_raw_down contains '.gif'
+      assign mm_technical = true
+    endif
+    unless mm_raw contains ' '
+      if mm_raw contains '-' or mm_raw contains '_'
+        assign mm_technical = true
+      endif
+    endunless
+
+    if mm_technical
+      assign mm_alt_out = mm_title
+    else
+      assign mm_alt_out = mm_raw
+    endif
+    if mm_alt_out == blank
+      assign mm_alt_out = mm_title
+    endif
+  endunless
+-%}
+{{- mm_alt_out -}}

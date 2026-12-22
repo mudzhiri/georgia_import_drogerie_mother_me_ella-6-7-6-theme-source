@@ -20,7 +20,7 @@
             <img
               width="{{ width }}"
               height="{{ height }}"
-              {% render 'lazyload', preview_img: product_card_product.featured_media, class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: mm_primary_loading, enable_rtl: settings.enable_layout_rtl %}
+              {% render 'lazyload', preview_img: product_card_product.featured_media, product: product_card_product, class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: mm_primary_loading, enable_rtl: settings.enable_layout_rtl %}
               onerror="this.setAttribute('data-mm-broken','1'); this.removeAttribute('src'); this.removeAttribute('srcset');"
             >
         {%- else -%}
@@ -29,7 +29,7 @@
             <img
               width="{{ width }}"
               height="{{ height }}"
-              {% render 'lazyload', preview_img: variant_img, class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: mm_primary_loading, enable_rtl: settings.enable_layout_rtl %}
+              {% render 'lazyload', preview_img: variant_img, product: product_card_product, class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: mm_primary_loading, enable_rtl: settings.enable_layout_rtl %}
               onerror="this.setAttribute('data-mm-broken','1'); this.removeAttribute('src'); this.removeAttribute('srcset');"
             >
         {%- endif -%}
@@ -39,7 +39,7 @@
         <img
           width="{{ width }}"
           height="{{ height }}"
-          {% render 'lazyload', preview_img: product_card_product.featured_media, class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: mm_primary_loading, enable_rtl: settings.enable_layout_rtl %}
+          {% render 'lazyload', preview_img: product_card_product.featured_media, product: product_card_product, class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: mm_primary_loading, enable_rtl: settings.enable_layout_rtl %}
           onerror="this.setAttribute('data-mm-broken','1'); this.removeAttribute('src'); this.removeAttribute('srcset');"
         >
     {%- endif -%}
@@ -52,7 +52,7 @@
             <img
               width="{{ width }}"
               height="{{ height }}"
-              {% render 'lazyload', preview_img: product_card_product.media[1], class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: 'lazy', enable_rtl: settings.enable_layout_rtl %}
+              {% render 'lazyload', preview_img: product_card_product.media[1], product: product_card_product, class: true, skip_dimensions: true, sizes: mm_card_sizes, loading: 'lazy', enable_rtl: settings.enable_layout_rtl %}
               onerror="this.setAttribute('data-mm-broken','1'); this.removeAttribute('src'); this.removeAttribute('srcset');"
             >
         {%- endif -%}
