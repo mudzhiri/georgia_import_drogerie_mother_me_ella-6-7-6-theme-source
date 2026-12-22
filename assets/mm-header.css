@@ -275,8 +275,8 @@ html:has(#mm-search-panel) body.open_search_mobile #search-form-mobile.halo-side
     justify-content: flex-end !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    gap: 10px !important;
-    column-gap: 10px !important;
+    gap: 6px !important;
+    column-gap: 6px !important;
     row-gap: 0 !important;
   }
 
@@ -892,8 +892,8 @@ html.mm-search-open {
     flex-wrap: nowrap !important;
     justify-content: flex-start !important;
     align-items: center !important;
-    gap: 0 2px !important;
-    column-gap: 2px !important;
+    gap: 0 !important;
+    column-gap: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     min-height: 0;
@@ -1789,11 +1789,11 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
   .header-nav-hamburger--style1 > .container > .mm-header-main-row {
     order: 1;
     display: grid !important;
-    /* Brand left → nav → icons. Nav track must clip; icons stay opaque. */
+    /* Brand left → nav → icons. Nav keeps the flexible middle track. */
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "logo nav icons";
     align-items: center;
-    column-gap: 12px;
+    column-gap: 8px;
     flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -1857,8 +1857,8 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     z-index: 3;
     position: relative;
     background: #ffffff;
-    padding-inline-start: 8px;
-    box-shadow: -16px 0 16px 8px #ffffff;
+    padding-inline-start: 4px;
+    box-shadow: -12px 0 12px 4px #ffffff;
   }
 
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .mm-header-search-slot {
@@ -1911,11 +1911,11 @@ html.mm-sticky-header-on .section-header-mobile.mm-sticky-enabled.shopify-sectio
     transition: none !important;
   }
 
-  /* Mid desktop: protect B2B chip + icons from logo */
+  /* Mid desktop: keep logo | flexible nav | icons. Do not shrink the nav track. */
   @media screen and (max-width: 1280px) {
     .header-nav-hamburger--style1 > .container > .mm-header-main-row {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 140px) minmax(260px, 1.2fr);
-      column-gap: 12px;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      column-gap: 8px;
     }
 
     .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo {
@@ -2267,8 +2267,8 @@ html.mm-sticky-header-on .mm-lang__dropdown {
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo-mark,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .mm-logo,
   .header-nav-hamburger--style1 > .container > .mm-header-main-row > .header-logo .header__heading-logo {
-    max-width: 150px !important;
-    width: 150px !important;
+    max-width: 140px !important;
+    width: 140px !important;
   }
 
   .header-nav-hamburger--style1 .main-menu {
