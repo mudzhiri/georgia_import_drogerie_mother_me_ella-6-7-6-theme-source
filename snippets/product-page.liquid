@@ -493,7 +493,7 @@
                 <div class="page-content" id="ProductContent">
             {%- endif -%}
                 <div class="productView-top">
-                    <div class="halo-productView-left productView-images clearfix mm-product-gallery{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--fade-in{% endif %}" data-image-gallery data-mm-media-count="{{ product.media.size }}" data-mm-gallery-prev="{{ 'general.pagination.previous' | t | escape }}" data-mm-gallery-next="{{ 'general.pagination.next' | t | escape }}" data-mm-thumb-label="{{ 'products.product.thumbnail_label' | t: index: '__INDEX__' | escape }}" aria-label="{{ 'products.product.media_gallery' | t | escape }}">
+                    <div class="halo-productView-left productView-images clearfix mm-product-gallery{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--fade-in{% endif %}" data-image-gallery data-mm-media-count="{{ product.media.size }}" data-mm-gallery-prev="{{ 'accessibility.previous_slide' | t | escape }}" data-mm-gallery-next="{{ 'accessibility.next_slide' | t | escape }}" data-mm-thumb-label="{{ 'products.product.thumbnail_label' | t: index: '__INDEX__' | escape }}" data-mm-open-image="{{ 'products.product.media_load' | t | escape }}" aria-label="{{ 'products.product.media_gallery' | t | escape }}">
                         {%- if main_image_show_custom_cursor -%}
                             <div class="cursor-wrapper handleMouseLeave">
                                 <div class="custom-cursor custom-cursor__outer">
@@ -543,7 +543,7 @@
                                                         <div 
                                                             class="media" 
                                                             {% if zoomed_image and main_image_show_custom_cursor != true %} data-zoom-image="{{ media.preview_image | image_url: width: 1000 }}"{% endif %} 
-                                                            {% if product_image_popup == 'fancybox' %} data-fancybox="images" href="{{ media.preview_image | image_url: width: 1000 }}" role="button" tabindex="0" aria-label="{{ 'products.product.media_load' | t | escape }}"{% endif %}
+                                                            {% if product_image_popup == 'fancybox' %} data-fancybox="images" href="{{ media.preview_image | image_url: width: 1000 }}" data-mm-gallery-media{% endif %}
                                                         >
                                                             <img id="product-featured-image-{{ media.id }}"
                                                                 srcset="{{ media.preview_image | image_url: width: 360 }} 360w, {{ media.preview_image | image_url: width: 480 }} 480w, {{ media.preview_image | image_url: width: 720 }} 720w, {{ media.preview_image | image_url: width: 960 }} 960w, {{ media.preview_image | image_url: width: 1200 }} 1200w"

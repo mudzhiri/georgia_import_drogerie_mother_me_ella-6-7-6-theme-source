@@ -266,8 +266,14 @@
   opacity: 0;
 }
 
-.mm-product-gallery .mm-zoom-disabled {
+.mm-product-gallery .mm-zoom-disabled,
+.mm-product-gallery .mm-zoom-disabled img {
   cursor: default !important;
+}
+
+.mm-product-gallery .productView-img-container .media.mm-zoom-disabled:focus,
+.mm-product-gallery .productView-img-container .media.mm-zoom-disabled:focus-visible {
+  outline: none;
 }
 
 .mm-product-gallery .productView-thumbnail.animated-loading > img,
