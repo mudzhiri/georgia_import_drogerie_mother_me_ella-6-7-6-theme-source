@@ -39,6 +39,15 @@
     assign mm_class = 'motion-reduce'
   endif
 -%}
+{%- liquid
+  assign mm_alt = mm_img.alt
+-%}
+{%- if product != blank -%}
+  {%- capture mm_alt -%}
+    {%- render 'mm-product-image-alt', image: mm_img, product: product -%}
+  {%- endcapture -%}
+  {%- assign mm_alt = mm_alt | strip -%}
+{%- endif -%}
 src="{{ mm_src }}"
 srcset="{%- if mm_img.width >= 165 -%}{{ mm_img | image_url: width: 165 }} 165w{%- endif -%}{%- if mm_img.width >= 360 -%},{{ mm_img | image_url: width: 360 }} 360w{%- endif -%}{%- if mm_img.width >= 533 -%},{{ mm_img | image_url: width: 533 }} 533w{%- endif -%}{%- if mm_img.width >= 720 -%},{{ mm_img | image_url: width: 720 }} 720w{%- endif -%}{%- if mm_img.width >= 900 -%},{{ mm_img | image_url: width: 900 }} 900w{%- endif -%}{%- if mm_img.width >= 1200 -%},{{ mm_img | image_url: width: 1200 }} 1200w{%- endif -%}{%- if mm_img.width != blank and mm_img.width < 165 -%}{{ mm_img | image_url: width: mm_img.width }} {{ mm_img.width }}w{%- endif -%}"
 sizes="{{ mm_sizes }}"
@@ -46,7 +55,7 @@ sizes="{{ mm_sizes }}"
 {%- if mm_w != blank %} width="{{ mm_w }}"{% endif -%}
 {%- if mm_h != blank %} height="{{ mm_h }}"{% endif %}
 {%- endunless %}
-alt="{{ mm_img.alt | escape }}"
+alt="{{ mm_alt | escape }}"
 loading="{{ mm_loading }}"
 decoding="async"
 {%- if fetchpriority != blank %} fetchpriority="{{ fetchpriority }}"{% endif %}

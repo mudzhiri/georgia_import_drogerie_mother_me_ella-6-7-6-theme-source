@@ -14,7 +14,8 @@
                 -%}
                 <div class="sticky-left">
                     <div class="sticky-image" data-image-sticky-add-to-cart>
-                        <img srcset="{{ image | image_url: width: 1200 }}" src="{{ image | image_url: width: 1200 }}" alt="{{ image.alt | default: shop.name | escape }}" sizes="1200px" width="{{ image.width }}" height="{{ image.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %}>
+                        {%- capture mm_sticky_alt -%}{%- render 'mm-product-image-alt', image: image, product: product -%}{%- endcapture -%}
+                        <img srcset="{{ image | image_url: width: 1200 }}" src="{{ image | image_url: width: 1200 }}" alt="{{ mm_sticky_alt | strip | escape }}" sizes="1200px" width="{{ image.width }}" height="{{ image.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %}>
                     </div>
                     {% if sticky_atc_layout == '1' %}
                         <div class="sticky-info">
