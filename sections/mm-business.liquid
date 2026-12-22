@@ -155,10 +155,24 @@
         {{ heading | escape }}
       </h1>
       {%- if intro != blank -%}
-        <p class="mm-business__intro">{{ intro | escape }}</p>
+        {%- assign intro_paras = intro | split: '
+' -%}
+        {%- for para in intro_paras -%}
+          {%- assign para_clean = para | strip -%}
+          {%- if para_clean != blank -%}
+            <p class="mm-business__intro">{{ para_clean | escape }}</p>
+          {%- endif -%}
+        {%- endfor -%}
       {%- endif -%}
       {%- if bridge != blank -%}
-        <p class="mm-business__bridge">{{ bridge | escape }}</p>
+        {%- assign bridge_paras = bridge | split: '
+' -%}
+        {%- for para in bridge_paras -%}
+          {%- assign para_clean = para | strip -%}
+          {%- if para_clean != blank -%}
+            <p class="mm-business__bridge">{{ para_clean | escape }}</p>
+          {%- endif -%}
+        {%- endfor -%}
       {%- endif -%}
     </header>
 
