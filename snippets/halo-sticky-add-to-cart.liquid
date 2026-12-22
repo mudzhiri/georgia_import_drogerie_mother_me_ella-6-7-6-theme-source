@@ -217,14 +217,16 @@
                                 {%- when 'image' -%}
                                     <div class="productView-thumbnail filter-{{ media.alt | handle }}" data-media-id="{{ section.id }}-{{ media.id }}">
                                         <div class="productView-thumbnail-link animated-loading" data-image="{{ media | image_url }}">
-                                            <img src="{{ media | image_url: width: 200 }}" alt="{{ media.alt | escape }}" title="{{ media.alt | escape }}" width="{{ media.width }}" height="{{ media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
+                                            {%- capture mm_sticky_thumb_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
+                                            <img src="{{ media | image_url: width: 200 }}" alt="{{ mm_sticky_thumb_alt | strip | escape }}" title="{{ mm_sticky_thumb_alt | strip | escape }}" width="{{ media.width }}" height="{{ media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
                                         </div>
                                     </div>
                                 {%- when 'external_video' -%}
                                     {%- if video_layout == 'thumbnail' -%}
                                         <div class="productView-thumbnail filter-{{ media.alt | handle }}" data-media-id="{{ section.id }}-{{ media.id }}">
                                             <div class="productView-thumbnail-link animated-loading">
-                                                <img src="{{ media | image_url: width: 160 }}" alt="{{ media.alt | escape }}" title="{{ media.alt | escape }}" width="{{ media.preview_image.width | default: media.width }}" height="{{ media.preview_image.height | default: media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
+                                                {%- capture mm_sticky_thumb_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
+                                                <img src="{{ media | image_url: width: 160 }}" alt="{{ mm_sticky_thumb_alt | strip | escape }}" title="{{ mm_sticky_thumb_alt | strip | escape }}" width="{{ media.preview_image.width | default: media.width }}" height="{{ media.preview_image.height | default: media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
                                             </div>
                                             <div class="productView-thumbnail-icon">
                                                 {% render 'icon-video' %}
@@ -235,7 +237,8 @@
                                     {%- if video_layout == 'thumbnail' -%}
                                         <div class="productView-thumbnail filter-{{ media.alt | handle }}" data-media-id="{{ section.id }}-{{ media.id }}">
                                             <div class="productView-thumbnail-link animated-loading">
-                                                <img src="{{ media | media_tag | split: 'src="' | last | split: '">' | first }}" alt="{{ media.alt | escape }}" title="{{ media.alt | escape }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
+                                                {%- capture mm_sticky_thumb_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
+                                                <img src="{{ media | media_tag | split: 'src="' | last | split: '">' | first }}" alt="{{ mm_sticky_thumb_alt | strip | escape }}" title="{{ mm_sticky_thumb_alt | strip | escape }}" width="{{ media.preview_image.width | default: media.width }}" height="{{ media.preview_image.height | default: media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
                                             </div>
                                             <div class="productView-thumbnail-icon">
                                                 {% render 'icon-video' %}
@@ -245,7 +248,8 @@
                                 {%- when 'model' -%}
                                     <div class="productView-thumbnail" data-media-id="{{ section.id }}-{{ media.id }}">
                                         <div class="productView-thumbnail-link animated-loading">
-                                            <img src="{{ media | media_tag | split: 'poster="' | last | split: '">' | first }}" alt="{{ media.alt | escape }}" title="{{ media.alt | escape }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
+                                            {%- capture mm_sticky_thumb_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
+                                            <img src="{{ media | media_tag | split: 'poster="' | last | split: '">' | first }}" alt="{{ mm_sticky_thumb_alt | strip | escape }}" title="{{ mm_sticky_thumb_alt | strip | escape }}" width="{{ media.preview_image.width | default: media.width }}" height="{{ media.preview_image.height | default: media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
                                         </div>
                                         <div class="productView-thumbnail-icon">
                                             {% render 'icon-3d-model' %}
