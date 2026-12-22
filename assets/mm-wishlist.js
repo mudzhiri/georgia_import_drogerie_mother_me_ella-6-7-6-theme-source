@@ -279,6 +279,9 @@
       '</div>';
     var footer = document.querySelector('[data-wishlist-footer]');
     if (footer) footer.style.display = 'none';
+    if (window.mmWishlistShare && typeof window.mmWishlistShare.update === 'function') {
+      window.mmWishlistShare.update();
+    }
   }
 
   function watchWishlistDom() {
