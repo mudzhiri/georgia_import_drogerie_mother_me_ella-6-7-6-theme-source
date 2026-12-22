@@ -28,7 +28,7 @@
                         assign link = blank
                     endif
                     # Prefer locale labels for known English leftovers / blanks (theme settings stay editable).
-                    if text == blank or text == 'Home' or text == 'Search' or text == 'Cart' or text == 'Account' or text == 'Collection' or text == 'Wishlist'
+                    if text == blank or text == 'Home' or text == 'Search' or text == 'Cart' or text == 'Account' or text == 'Collection' or text == 'Wishlist' or text == 'სურვილები' or text == 'სურვილების სია'
                       if action_icon == 'search'
                         assign text = 'general.toolbar_mobile.search' | t
                       elsif action_icon == 'cart'
