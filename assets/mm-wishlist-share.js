@@ -118,7 +118,7 @@
   }
 
   function formatPayload(items) {
-    var subject = t('share_subject', 'ჩემი სურვილების სია — MOTHER & ME');
+    var subject = t('share_subject', 'ჩემი რჩეულები — MOTHER & ME');
     var priceLabel = t('price_label', 'ფასი');
     var linkLabel = t('link_label', 'ბმული');
     var lines = [subject, ''];
@@ -234,7 +234,7 @@
       if (err && err.name === 'AbortError') return;
       copyText(payload.text)
         .then(function () {
-          announce(t('share_copied', 'სურვილების სია დაკოპირდა.'));
+          announce(t('share_copied', 'ჩემი რჩეულები დაკოპირდა.'));
         })
         .catch(function () {});
     });
@@ -247,10 +247,10 @@
     if (!payload.items.length) return;
     copyText(payload.text)
       .then(function () {
-        announce(t('share_copied', 'სურვილების სია დაკოპირდა.'));
-        btn.setAttribute('aria-label', t('share_copied', 'სურვილების სია დაკოპირდა.'));
+        announce(t('share_copied', 'ჩემი რჩეულები დაკოპირდა.'));
+        btn.setAttribute('aria-label', t('share_copied', 'ჩემი რჩეულები დაკოპირდა.'));
         window.setTimeout(function () {
-          btn.setAttribute('aria-label', t('share_copy', 'სურვილების სიის კოპირება'));
+          btn.setAttribute('aria-label', t('share_copy', 'ჩემი რჩეულების კოპირება'));
         }, 1800);
       })
       .catch(function () {
@@ -268,7 +268,7 @@
     }
     if (copyBtn && !copyBtn.getAttribute('data-mm-share-bound')) {
       copyBtn.setAttribute('data-mm-share-bound', 'true');
-      copyBtn.setAttribute('aria-label', t('share_copy', 'სურვილების სიის კოპირება'));
+      copyBtn.setAttribute('aria-label', t('share_copy', 'ჩემი რჩეულების კოპირება'));
       copyBtn.addEventListener('click', onCopy);
     }
     var mail = document.querySelector('[data-wishlist-share]');

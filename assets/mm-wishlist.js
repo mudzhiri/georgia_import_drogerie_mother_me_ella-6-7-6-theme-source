@@ -150,7 +150,7 @@
     var region = ensureStatusRegion();
     var removed =
       (window.wishlist && window.wishlist.removed_status) ||
-      'პროდუქტი ამოშლილია სურვილების სიიდან.';
+      'პროდუქტი ამოშლილია ჩემი რჩეულებიდან.';
     var message = String(removed).replace(/\s+/g, ' ').trim();
     if (emptyAfter) {
       var empty = ((window.wishlist && window.wishlist.empty) || '').replace(/\s+/g, ' ').trim();
