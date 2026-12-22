@@ -10,9 +10,18 @@
     return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   }
 
+  function decodeEntities(value) {
+    var text = String(value || '');
+    if (text.indexOf('&') === -1) return text;
+    var area = document.createElement('textarea');
+    area.innerHTML = text;
+    return area.value;
+  }
+
   function t(key, fallback) {
     var value = window.wishlist && window.wishlist[key];
-    return (value && String(value).trim()) || fallback;
+    var decoded = decodeEntities(value && String(value).trim());
+    return decoded || fallback;
   }
 
   function cleanText(value) {

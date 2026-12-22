@@ -223,7 +223,7 @@
         removed_status: `{{ 'wishlist.general.removed_status' | t }}`,
         price_label: {{ 'wishlist.general.price' | t | json }},
         link_label: {{ 'wishlist.general.link' | t | json }},
-        share_subject: {{ 'wishlist.general.share_subject' | t | json }},
+        share_subject: {{ 'wishlist.general.share_subject' | t | replace: '&amp;', '&' | json }},
         share_native: {{ 'wishlist.general.share_native' | t | json }},
         share_copy: {{ 'wishlist.general.share_copy' | t | json }},
         share_email: {{ 'wishlist.general.share_email' | t | json }},
