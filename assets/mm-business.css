@@ -84,7 +84,7 @@
 }
 
 .mm-business__bridge {
-  margin: 0;
+  margin: 0 0 14px;
   max-width: var(--mm-biz-measure);
   color: var(--mm-biz-text);
   font-family: var(--mm-biz-font);
@@ -99,6 +99,10 @@
     font-size: 17px;
     line-height: 1.65;
   }
+}
+
+.mm-business__bridge:last-child {
+  margin-bottom: 0;
 }
 
 .mm-business__cards-heading {
