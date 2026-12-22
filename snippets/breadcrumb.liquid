@@ -60,7 +60,11 @@
                 <span class="{{ article.title }}">{{ article.title | split: '|' | first }}</span>
             {%- elsif template contains 'page' -%}
                 <span class="separate" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M 7.75 1.34375 L 6.25 2.65625 L 14.65625 12 L 6.25 21.34375 L 7.75 22.65625 L 16.75 12.65625 L 17.34375 12 L 16.75 11.34375 Z"></path></svg></span>
+                {%- if template.suffix == 'template-wishlist' or page.handle == 'wishlist' -%}
+                <span>{{ 'wishlist.general.title' | t }}</span>
+                {%- else -%}
                 <span>{{ page.title | split: '|' | first }}</span>
+                {%- endif -%}
             {%- elsif template == 'search' -%}
                 <span class="separate" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M 7.75 1.34375 L 6.25 2.65625 L 14.65625 12 L 6.25 21.34375 L 7.75 22.65625 L 16.75 12.65625 L 17.34375 12 L 16.75 11.34375 Z"></path></svg></span>
                 <span>{{ 'general.search.title' | t }}</span>

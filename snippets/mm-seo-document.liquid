@@ -51,6 +51,15 @@
     assign mm_title_norm = mm_shop_norm
   endif
 
+  if template.suffix == 'template-wishlist' or page.handle == 'wishlist'
+    assign mm_wishlist_title = 'wishlist.general.title' | t | replace: '&amp;', '&' | replace: '&#38;', '&'
+    if mm_wishlist_title != blank and mm_wishlist_title != 'wishlist.general.title'
+      assign mm_page_title = mm_wishlist_title
+      assign mm_title_cmp = mm_page_title | downcase
+      assign mm_title_norm = mm_title_cmp | replace: '&', '' | replace: ' ', ''
+    endif
+  endif
+
   assign mm_append_shop = true
   if request.page_type == 'index'
     assign mm_append_shop = false
