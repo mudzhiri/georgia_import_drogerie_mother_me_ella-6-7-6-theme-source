@@ -545,10 +545,11 @@
                                                             {% if zoomed_image and main_image_show_custom_cursor != true %} data-zoom-image="{{ media.preview_image | image_url: width: 1000 }}"{% endif %} 
                                                             {% if product_image_popup == 'fancybox' %} data-fancybox="images" href="{{ media.preview_image | image_url: width: 1000 }}" data-mm-gallery-media{% endif %}
                                                         >
+                                                            {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
                                                             <img id="product-featured-image-{{ media.id }}"
                                                                 srcset="{{ media.preview_image | image_url: width: 360 }} 360w, {{ media.preview_image | image_url: width: 480 }} 480w, {{ media.preview_image | image_url: width: 720 }} 720w, {{ media.preview_image | image_url: width: 960 }} 960w, {{ media.preview_image | image_url: width: 1200 }} 1200w"
                                                                 src="{{ media.preview_image | image_url: width: 720 }}"
-                                                                alt="{{ media.preview_image.alt | escape }}"
+                                                                alt="{{ mm_gallery_alt | strip | escape }}"
                                                                 sizes="(min-width: 1200px) min(640px, 45vw), (min-width: 768px) calc((100vw - 48px) / 2), calc(100vw - 32px)"
                                                                 width="{{ media.preview_image.width | default: media.width }}"
                                                                 height="{{ media.preview_image.height | default: media.height }}"
@@ -584,10 +585,11 @@
                                                             {%- if media.host == 'youtube' -%}
                                                                 <div class="media has-video">
                                                                     {% # theme-check-disable RemoteAsset %}
+                                                                    {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
                                                                     <img
                                                                         srcset="https://i.ytimg.com/vi/{{ media.external_id }}/maxresdefault.jpg"
                                                                         src="https://i.ytimg.com/vi/{{ media.external_id }}/maxresdefault.jpg"
-                                                                        alt="{{ media.alt | escape }}"
+                                                                        alt="{{ mm_gallery_alt | strip | escape }}"
                                                                         width="{{ media.preview_image.width | default: 1280 }}"
                                                                         height="{{ media.preview_image.height | default: 720 }}"
                                                                         sizes="(min-width: 1200px) calc((1200px - 10rem) / 2), (min-width: 750px) calc((100vw - 11.5rem) / 2), calc(100vw - 4rem)"
@@ -601,10 +603,11 @@
                                                                 </div>
                                                             {%- else -%}
                                                                 <div class="media has-video">
+                                                                    {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
                                                                     <img
                                                                         srcset="{{ media.preview_image | image_url: width: 2000 }}"
                                                                         src="{{ media.preview_image | image_url: width: 2000 }}"
-                                                                        alt="{{ media.alt | escape }}"
+                                                                        alt="{{ mm_gallery_alt | strip | escape }}"
                                                                         width="{{ media.preview_image.width }}"
                                                                         height="{{ media.preview_image.height }}"
                                                                         sizes="(min-width: 1200px) calc((1200px - 10rem) / 2), (min-width: 750px) calc((100vw - 11.5rem) / 2), calc(100vw - 4rem)"
@@ -634,10 +637,11 @@
                                                             {% endif %}
                                                         >
                                                             <div class="media has-video">
+                                                                {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
                                                                 <img
                                                                     srcset="{{ media.preview_image | image_url: width: 2000 }}"
                                                                     src="{{ media.preview_image | image_url: width: 2000 }}"
-                                                                    alt="{{ media.alt | escape }}"
+                                                                    alt="{{ mm_gallery_alt | strip | escape }}"
                                                                     width="{{ media.preview_image.width }}"
                                                                     height="{{ media.preview_image.height }}"
                                                                     sizes="(min-width: 1200px) calc((1200px - 10rem) / 2), (min-width: 750px) calc((100vw - 11.5rem) / 2), calc(100vw - 4rem)"
@@ -678,7 +682,8 @@
                                                                {% if settings.enable_lazyload %} loading="lazy"{% endif %}
                                                                 width="576"
                                                                 height="{{ 576 | divided_by: media.preview_image.aspect_ratio }}"
-                                                                alt="{{ media.preview_image.alt | escape }}"
+                                                                {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
+                                                                alt="{{ mm_gallery_alt | strip | escape }}"
                                                             >
                                                         </button>
                                                         <template>
@@ -767,7 +772,7 @@
                                                               srcset="{{ media.preview_image | image_url: width: 80 }} 80w, {{ media.preview_image | image_url: width: 160 }} 160w, {{ media.preview_image | image_url: width: 240 }} 240w"
                                                               src="{{ media.preview_image | image_url: width: 160 }}"
                                                               sizes="80px"
-                                                              alt="{{ media.alt | escape }}"
+                                                              alt=""
                                                               width="{{ media.preview_image.width }}"
                                                               height="{{ media.preview_image.height }}"
                                                               class="motion-reduce"
@@ -780,9 +785,10 @@
                                                     {%- if video_layout == 'thumbnail' -%}
                                                         <div class="productView-thumbnail" data-media-id="{{ section.id }}-{{ media.id }}">
                                                             <div class="productView-thumbnail-link animated-loading">
+                                                                {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
                                                                 <img
                                                                   src="{{ media.preview_image | image_url: width: 240 }}"
-                                                                  alt="{{ media.alt | escape }}"
+                                                                  alt="{{ mm_gallery_alt | strip | escape }}"
                                                                   width="{{ media.preview_image.width }}"
                                                                   height="{{ media.preview_image.height }}"
                                                                   {% if settings.enable_lazyload %}loading="lazy"{% endif %}
@@ -797,7 +803,8 @@
                                                     {%- if video_layout == 'thumbnail' -%}
                                                         <div class="productView-thumbnail" data-media-id="{{ section.id }}-{{ media.id }}">
                                                             <div class="productView-thumbnail-link animated-loading">
-                                                                <img src="{{ media.preview_image | image_url: width: 240 }}" alt="{{ media.alt | escape }}" width="{{ media.preview_image.width }}" height="{{ media.preview_image.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
+                                                                {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
+                                                                <img src="{{ media.preview_image | image_url: width: 240 }}" alt="{{ mm_gallery_alt | strip | escape }}" width="{{ media.preview_image.width }}" height="{{ media.preview_image.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
                                                             </div>
                                                             <div class="productView-thumbnail-icon">
                                                                 {% render 'icon-video' %}
@@ -807,7 +814,8 @@
                                                 {%- when 'model' -%}
                                                     <div class="productView-thumbnail" data-media-id="{{ section.id }}-{{ media.id }}">
                                                         <div class="productView-thumbnail-link animated-loading">
-                                                            <img src="{{ media.preview_image | image_url: width: 240 }}" alt="{{ media.alt | escape }}" width="{{ media.preview_image.width }}" height="{{ media.preview_image.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
+                                                            {%- capture mm_gallery_alt -%}{%- render 'mm-product-image-alt', image: media.preview_image, product: product -%}{%- endcapture -%}
+                                                            <img src="{{ media.preview_image | image_url: width: 240 }}" alt="{{ mm_gallery_alt | strip | escape }}" width="{{ media.preview_image.width }}" height="{{ media.preview_image.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} />
                                                         </div>
                                                         <div class="productView-thumbnail-icon">
                                                             {% render 'icon-3d-model' %}

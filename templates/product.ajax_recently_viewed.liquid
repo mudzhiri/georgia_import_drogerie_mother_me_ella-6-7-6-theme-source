@@ -4,9 +4,10 @@
   <a class="first-info" href="{{ product.url }}" data-mobile-click>
     {%- if product.featured_media -%}
       {% render 'icon-external-link' %}
-      <img srcset="{{ product.featured_media | img_url: 'master' }}" src="{{ product.featured_media | img_url: 'master' }}" alt="{{ product.featured_media.alt }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} class="motion-reduce hidden-mobile" sizes="100px"/>
+      {%- capture mm_rv_alt -%}{%- render 'mm-product-image-alt', image: product.featured_media, product: product -%}{%- endcapture -%}
+      <img srcset="{{ product.featured_media | img_url: 'master' }}" src="{{ product.featured_media | img_url: 'master' }}" alt="{{ mm_rv_alt | strip | escape }}" width="{{ product.featured_media.width }}" height="{{ product.featured_media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} class="motion-reduce hidden-mobile" sizes="100px"/>
       <a class="hidden-desktop" href="{{ product.url }}">
-        <img srcset="{{ product.featured_media | img_url: 'master' }}" src="{{ product.featured_media | img_url: 'master' }}" alt="{{ product.featured_media.alt }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} class="motion-reduce" sizes="100px"/>
+        <img srcset="{{ product.featured_media | img_url: 'master' }}" src="{{ product.featured_media | img_url: 'master' }}" alt="{{ mm_rv_alt | strip | escape }}" width="{{ product.featured_media.width }}" height="{{ product.featured_media.height }}"{% if settings.enable_lazyload %} loading="lazy"{% endif %} class="motion-reduce" sizes="100px"/>
       </a>
       {%- else -%}
         {%- capture current %}{% cycle 1, 2, 3, 4 %}{% endcapture -%}

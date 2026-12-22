@@ -34,6 +34,10 @@
   assign mm_prev_label = 'general.pagination.previous' | t
   assign mm_next_label = 'general.pagination.next' | t
 -%}
+{%- capture mm_card_image_alt -%}
+  {%- render 'mm-product-image-alt', image: image, product: product -%}
+{%- endcapture -%}
+{%- assign mm_card_image_alt = mm_card_image_alt | strip -%}
 
 <article
   class="mm-product-card product-item{% if sold_out %} mm-product-card--sold-out{% endif %}"
@@ -64,7 +68,7 @@
               widths: '160, 240, 320, 400, 600',
               sizes: '(min-width: 1100px) 280px, (min-width: 750px) calc((100vw - 80px) / 3), calc((100vw - 48px) / 2)',
               class: 'mm-product-card__image mm-card-media__image',
-              alt: product.title
+              alt: mm_card_image_alt
           }}
         {%- else -%}
           {{
@@ -75,7 +79,7 @@
               widths: '160, 240, 320, 400, 600',
               sizes: '(min-width: 1100px) 280px, (min-width: 750px) calc((100vw - 80px) / 3), calc((100vw - 48px) / 2)',
               class: 'mm-product-card__image mm-card-media__image',
-              alt: product.title
+              alt: mm_card_image_alt
           }}
         {%- endif -%}
       {%- else -%}
