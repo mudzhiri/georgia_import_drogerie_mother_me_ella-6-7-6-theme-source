@@ -86,6 +86,12 @@
             .replace('{{ index }}', String(index + 1))
         );
       }
+      if (thumb.classList.contains('slick-cloned')) {
+        link.setAttribute('tabindex', '-1');
+        link.setAttribute('aria-hidden', 'true');
+      } else {
+        link.removeAttribute('aria-hidden');
+      }
       link.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -104,9 +110,54 @@
     return w >= MIN_ZOOM_EDGE || h >= MIN_ZOOM_EDGE;
   };
 
+  const openImageLabel = () =>
+    gallery.getAttribute('data-mm-open-image') || 'სურათის გახსნა';
+
+  const mediaNodes = (root = gallery) =>
+    root.querySelectorAll(
+      '[data-mm-gallery-media], [data-fancybox="images"], [data-mm-fancybox-disabled="images"], .productView-image .media, .productView-iconZoom'
+    );
+
+  const slideIsActive = (slide) => {
+    if (!slide) return true;
+    if (slide.classList.contains('slick-cloned')) return false;
+    if (slide.getAttribute('aria-hidden') === 'true') return false;
+    if (
+      slide.classList.contains('slick-slide') &&
+      !slide.classList.contains('slick-active') &&
+      !slide.classList.contains('slick-current')
+    ) {
+      return false;
+    }
+    return true;
+  };
+
+  const setMediaInteractive = (el, enabled, active) => {
+    if (el.classList.contains('productView-iconZoom')) return;
+    if (enabled && active) {
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', openImageLabel());
+      el.removeAttribute('aria-hidden');
+      el.style.cursor = '';
+      return;
+    }
+    el.removeAttribute('role');
+    el.removeAttribute('aria-label');
+    el.removeAttribute('tabindex');
+    el.style.cursor = enabled ? '' : 'default';
+    if (!active) el.setAttribute('aria-hidden', 'true');
+    else el.removeAttribute('aria-hidden');
+  };
+
   const gateZoom = (root = gallery) => {
-    root.querySelectorAll('[data-fancybox="images"], .productView-iconZoom, .media[data-fancybox]').forEach((el) => {
-      const zoomable = canZoomMedia(el);
+    mediaNodes(root).forEach((el) => {
+      const isIcon = el.classList.contains('productView-iconZoom');
+      const zoomable = isIcon
+        ? canZoomMedia(
+            gallery.querySelector('.productView-image.slick-active .media, .productView-image .media') || el
+          )
+        : canZoomMedia(el);
       el.classList.toggle('mm-zoom-disabled', !zoomable);
       if (!zoomable) {
         if (el.hasAttribute('data-fancybox')) {
@@ -114,7 +165,7 @@
           el.removeAttribute('data-fancybox');
         }
         el.style.cursor = 'default';
-        if (el.classList.contains('productView-iconZoom')) {
+        if (isIcon) {
           el.hidden = true;
           el.setAttribute('aria-hidden', 'true');
         }
@@ -124,10 +175,49 @@
           el.setAttribute('data-fancybox', restored);
           el.removeAttribute('data-mm-fancybox-disabled');
         }
-        if (el.classList.contains('productView-iconZoom')) {
+        if (isIcon) {
           el.hidden = false;
           el.removeAttribute('aria-hidden');
         }
+      }
+      if (!isIcon) {
+        const slide = el.closest('.productView-image, .slick-slide');
+        setMediaInteractive(el, zoomable, slideIsActive(slide));
+      }
+    });
+  };
+
+  const syncGalleryState = () => {
+    gallery.querySelectorAll('.productView-image').forEach((slide) => {
+      const active = slideIsActive(slide);
+      if (slide.classList.contains('slick-cloned') || !active) {
+        slide.setAttribute('aria-hidden', 'true');
+        slide.removeAttribute('aria-current');
+        slide.querySelectorAll('.media, [data-mm-gallery-media], a, button, [tabindex]').forEach((el) => {
+          if (el.hasAttribute('tabindex') || el.getAttribute('role') === 'button') {
+            el.setAttribute('tabindex', '-1');
+          }
+        });
+      } else {
+        slide.setAttribute('aria-hidden', 'false');
+        slide.setAttribute('aria-current', 'true');
+      }
+    });
+
+    const slides = [...gallery.querySelectorAll('.productView-image:not(.slick-cloned)')];
+    const currentIndex = Math.max(
+      0,
+      slides.findIndex(
+        (slide) => slide.classList.contains('slick-current') || slide.classList.contains('slick-active')
+      )
+    );
+    gallery.querySelectorAll('.productView-thumbnail:not(.slick-cloned)').forEach((thumb, index) => {
+      const link = thumb.querySelector('.productView-thumbnail-link');
+      if (!link) return;
+      if (thumb.classList.contains('slick-current') || thumb.classList.contains('is-active') || index === currentIndex) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
       }
     });
   };
@@ -135,13 +225,11 @@
   let lastFocus = null;
   const bindFancyboxFocus = () => {
     gateZoom();
-    gallery.querySelectorAll('[data-fancybox="images"]').forEach((el) => {
-      if (el.dataset.mmFancyBound) return;
+    mediaNodes().forEach((el) => {
+      if (el.classList.contains('productView-iconZoom') || el.dataset.mmFancyBound) return;
       el.dataset.mmFancyBound = '1';
-      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
-      if (!el.getAttribute('role')) el.setAttribute('role', 'button');
       el.addEventListener('click', (event) => {
-        if (el.classList.contains('mm-zoom-disabled')) {
+        if (el.classList.contains('mm-zoom-disabled') || !el.hasAttribute('data-fancybox')) {
           event.preventDefault();
           event.stopPropagation();
           return;
@@ -151,12 +239,26 @@
       el.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          if (el.classList.contains('mm-zoom-disabled')) return;
+          if (el.classList.contains('mm-zoom-disabled') || !el.hasAttribute('data-fancybox')) return;
           lastFocus = el;
           el.click();
         }
       });
     });
+
+    if (!gallery.dataset.mmGalleryKeys) {
+      gallery.dataset.mmGalleryKeys = '1';
+      gallery.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        const target = event.target;
+        if (target && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (!window.jQuery || !main) return;
+        const $nav = window.jQuery(main);
+        if (!$nav.length || !$nav.hasClass('slick-initialized')) return;
+        event.preventDefault();
+        $nav.slick(event.key === 'ArrowRight' ? 'slickNext' : 'slickPrev');
+      });
+    }
 
     if (window.jQuery && window.jQuery.fancybox && !document.documentElement.dataset.mmFancyFocus) {
       document.documentElement.dataset.mmFancyFocus = '1';
@@ -171,6 +273,7 @@
     if (!counter) return;
     counter.setAttribute('role', 'status');
     counter.setAttribute('aria-live', 'polite');
+    counter.setAttribute('aria-atomic', 'true');
   };
 
   // Never refresh Slick from here — theme reInit + asNavFor can freeze the page.
@@ -231,7 +334,6 @@
       if (slide.classList.contains('mm-media-empty') === shouldHide) return;
       slide.classList.toggle('mm-media-empty', shouldHide);
       if (shouldHide) slide.setAttribute('aria-hidden', 'true');
-      else slide.removeAttribute('aria-hidden');
     });
   };
 
@@ -243,8 +345,8 @@
       stopAutoplay();
       enhanceCounter();
       enhanceNavControls();
-      const active = gallery.querySelector('.productView-image.slick-current, .slick-slide.slick-active');
-      if (active) gateZoom(active);
+      gateZoom();
+      syncGalleryState();
     } finally {
       runningSlickSafe = false;
     }
@@ -264,6 +366,7 @@
     enhanceCounter();
     enhanceNavControls();
     hideEmptySlides();
+    syncGalleryState();
     clearAnimatedLoading();
     gallery.querySelectorAll('.productView-image:not(.slick-cloned) img[data-main-image]').forEach((img) => {
       if (img.complete) gateZoom(img.closest('.productView-image') || gallery);
