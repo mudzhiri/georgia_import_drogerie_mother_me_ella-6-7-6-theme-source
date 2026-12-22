@@ -160,6 +160,8 @@
       .catch(function (err) {
         setBusy(btn, false, addLabel, 'add');
         btn.classList.remove('is-success');
+        var existing = scope && scope.querySelector('[data-mm-card-error]');
+        if (err && err.mmBlocked && existing && !existing.hidden && existing.textContent.trim()) return;
         showError(scope, (err && err.message) || errorLabel);
       });
   }
