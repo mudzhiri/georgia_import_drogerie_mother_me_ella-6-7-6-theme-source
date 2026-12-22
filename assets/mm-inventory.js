@@ -221,20 +221,19 @@
   function showBlocked(hint, message) {
     var button = hint && hint.button;
     var form = hint && hint.form;
-    if (button && window.mmAtcError && typeof window.mmAtcError.show === 'function') {
-      window.mmAtcError.show(button, message);
-      window.mmAtcError.releaseButton(button);
-    }
     var scope =
       (form && (form.closest('[data-mm-product-card], .mm-product-card, .mm-card-atc, .mm-collection-card') || form.parentElement)) ||
       (button && button.closest('[data-mm-product-card], .mm-product-card, .mm-card-atc, .productView-action, product-form'));
-    if (scope) {
-      var cardErr = scope.querySelector('[data-mm-card-error], .mm-card-atc__error');
-      if (cardErr) {
-        cardErr.hidden = false;
-        cardErr.classList.add('is-visible');
-        cardErr.textContent = message;
-      }
+    var cardErr = scope && scope.querySelector('[data-mm-card-error], .mm-card-atc__error');
+    if (button && window.mmAtcError && typeof window.mmAtcError.releaseButton === 'function') {
+      window.mmAtcError.releaseButton(button);
+    }
+    if (cardErr) {
+      cardErr.hidden = false;
+      cardErr.classList.add('is-visible');
+      cardErr.textContent = message;
+    } else if (button && window.mmAtcError && typeof window.mmAtcError.show === 'function') {
+      window.mmAtcError.show(button, message);
     }
     if (typeof window.showWarning === 'function' && !(scope && scope.querySelector('[data-mm-card-error], [data-mm-atc-error]'))) {
       window.showWarning(message);
