@@ -23,7 +23,10 @@
 {%- liquid
   assign eyebrow = section.settings.eyebrow
   if eyebrow == blank
-    assign eyebrow = 'mm_home.hero.eyebrow' | t
+    assign translated_eyebrow = 'mm_home.hero.eyebrow' | t
+    if translated_eyebrow != blank
+      assign eyebrow = translated_eyebrow
+    endif
   endif
 
   assign heading = section.settings.heading
