@@ -121,15 +121,10 @@
   const slideIsActive = (slide) => {
     if (!slide) return true;
     if (slide.classList.contains('slick-cloned')) return false;
-    if (slide.getAttribute('aria-hidden') === 'true') return false;
-    if (
-      slide.classList.contains('slick-slide') &&
-      !slide.classList.contains('slick-active') &&
-      !slide.classList.contains('slick-current')
-    ) {
-      return false;
+    if (slide.classList.contains('slick-slide')) {
+      return slide.classList.contains('slick-current') || slide.classList.contains('slick-active');
     }
-    return true;
+    return slide.getAttribute('aria-hidden') !== 'true';
   };
 
   const setMediaInteractive = (el, enabled, active) => {
@@ -148,6 +143,7 @@
     el.style.cursor = enabled ? '' : 'default';
     if (!active) el.setAttribute('aria-hidden', 'true');
     else el.removeAttribute('aria-hidden');
+    if (document.activeElement === el && typeof el.blur === 'function') el.blur();
   };
 
   const gateZoom = (root = gallery) => {
@@ -193,12 +189,14 @@
       if (slide.classList.contains('slick-cloned') || !active) {
         slide.setAttribute('aria-hidden', 'true');
         slide.removeAttribute('aria-current');
-        slide.querySelectorAll('.media, [data-mm-gallery-media], a, button, [tabindex]').forEach((el) => {
-          if (el.hasAttribute('tabindex') || el.getAttribute('role') === 'button') {
-            el.setAttribute('tabindex', '-1');
-          }
+        slide.inert = true;
+        slide.querySelectorAll('.media, [data-mm-gallery-media], a, button, img, [tabindex]').forEach((el) => {
+          el.removeAttribute('tabindex');
+          if (el.getAttribute('role') === 'button') el.removeAttribute('role');
+          if (document.activeElement === el && typeof el.blur === 'function') el.blur();
         });
       } else {
+        slide.inert = false;
         slide.setAttribute('aria-hidden', 'false');
         slide.setAttribute('aria-current', 'true');
       }
@@ -228,6 +226,16 @@
     mediaNodes().forEach((el) => {
       if (el.classList.contains('productView-iconZoom') || el.dataset.mmFancyBound) return;
       el.dataset.mmFancyBound = '1';
+      el.addEventListener('focus', () => {
+        const slide = el.closest('.productView-image, .slick-slide');
+        const interactive =
+          el.getAttribute('role') === 'button' &&
+          el.getAttribute('tabindex') === '0' &&
+          el.hasAttribute('data-fancybox') &&
+          !el.classList.contains('mm-zoom-disabled') &&
+          slideIsActive(slide);
+        if (!interactive && typeof el.blur === 'function') el.blur();
+      });
       el.addEventListener('click', (event) => {
         if (el.classList.contains('mm-zoom-disabled') || !el.hasAttribute('data-fancybox')) {
           event.preventDefault();
@@ -369,8 +377,12 @@
     syncGalleryState();
     clearAnimatedLoading();
     gallery.querySelectorAll('.productView-image:not(.slick-cloned) img[data-main-image]').forEach((img) => {
-      if (img.complete) gateZoom(img.closest('.productView-image') || gallery);
-      else img.addEventListener('load', () => gateZoom(img.closest('.productView-image') || gallery), { once: true });
+      const syncAfterMedia = () => {
+        gateZoom();
+        syncGalleryState();
+      };
+      if (img.complete) syncAfterMedia();
+      else img.addEventListener('load', syncAfterMedia, { once: true });
     });
   };
 
@@ -383,7 +395,7 @@
     boot();
     if (!slickEventsBound) {
       slickEventsBound = true;
-      $nav.on('init.mmGallery reInit.mmGallery afterChange.mmGallery', onSlickUpdate);
+      $nav.on('init.mmGallery reInit.mmGallery afterChange.mmGallery setPosition.mmGallery breakpoint.mmGallery', onSlickUpdate);
     }
     return true;
   };
