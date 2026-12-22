@@ -1,3 +1,14 @@
+function mmSafeProductAlt(alt, title) {
+    const raw = String(alt == null ? '' : alt).trim();
+    const fallback = String(title == null ? '' : title).trim();
+    if (!raw) return fallback;
+    const down = raw.toLowerCase();
+    if (down.includes('.jpg') || down.includes('.jpeg') || down.includes('.png') || down.includes('.webp') || down.includes('.gif')) return fallback || raw;
+    if (raw.indexOf('http://') === 0 || raw.indexOf('https://') === 0 || raw.indexOf('/cdn/') !== -1) return fallback || raw;
+    if (raw.indexOf(' ') === -1 && (raw.indexOf('-') !== -1 || raw.indexOf('_') !== -1)) return fallback || raw;
+    return raw;
+}
+
 class VariantEditCartSelects extends HTMLElement {
     constructor() {
         super();
@@ -87,7 +98,7 @@ class VariantEditCartSelects extends HTMLElement {
         itemImage.find('img').attr({
             'src': image.src,
             'srcset': image.src,
-            'alt': image.alt
+            'alt': mmSafeProductAlt(image.alt, this.closest('.product-edit-item')?.querySelector('.product-title, .product-edit-title, a')?.textContent)
         });
     }
 

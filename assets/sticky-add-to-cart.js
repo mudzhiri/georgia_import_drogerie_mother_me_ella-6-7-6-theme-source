@@ -1,3 +1,14 @@
+function mmSafeProductAlt(alt, title) {
+    const raw = String(alt == null ? '' : alt).trim();
+    const fallback = String(title == null ? '' : title).trim();
+    if (!raw) return fallback;
+    const down = raw.toLowerCase();
+    if (down.includes('.jpg') || down.includes('.jpeg') || down.includes('.png') || down.includes('.webp') || down.includes('.gif')) return fallback || raw;
+    if (raw.indexOf('http://') === 0 || raw.indexOf('https://') === 0 || raw.indexOf('/cdn/') !== -1) return fallback || raw;
+    if (raw.indexOf(' ') === -1 && (raw.indexOf('-') !== -1 || raw.indexOf('_') !== -1)) return fallback || raw;
+    return raw;
+}
+
 class StickyAddToCart extends HTMLElement {
     constructor() {
         super();
@@ -196,7 +207,7 @@ class VariantStickyAddToCart extends HTMLElement {
         itemImage.find('img').attr({
             'src': image.src,
             'srcset': image.src,
-            'alt': image.alt
+            'alt': mmSafeProductAlt(image.alt, this.item.find('.sticky-title').first().text() || this.item.find('.productView-title, h1').first().text())
         });
 
         const newMedia = document.querySelectorAll(
@@ -992,7 +1003,7 @@ class VariantStickyRadios extends VariantStickyAddToCart {
         itemImage.find('img').attr({
             'src': image.src,
             'srcset': image.src,
-            'alt': image.alt
+            'alt': mmSafeProductAlt(image.alt, this.item.find('.sticky-title').first().text() || this.item.find('.productView-title, h1').first().text())
         });
 
         const newMedia = document.querySelectorAll(
