@@ -6,7 +6,9 @@
 (function () {
   'use strict';
 
-  var nativeShareSupported = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  function nativeShareSupported() {
+    return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  }
 
   function t(key, fallback) {
     var value = window.wishlist && window.wishlist[key];
@@ -167,7 +169,7 @@
     var empty = payload.items.length === 0;
 
     if (nativeBtn) {
-      if (nativeShareSupported) nativeBtn.removeAttribute('hidden');
+      if (nativeShareSupported()) nativeBtn.removeAttribute('hidden');
       else nativeBtn.setAttribute('hidden', '');
     }
 
@@ -218,7 +220,7 @@
   function onNativeShare(event) {
     event.preventDefault();
     var payload = update();
-    if (!payload.items.length || !nativeShareSupported) return;
+    if (!payload.items.length || !nativeShareSupported()) return;
     navigator.share({ title: payload.subject, text: payload.text }).catch(function (err) {
       if (err && err.name === 'AbortError') return;
       copyText(payload.text)
