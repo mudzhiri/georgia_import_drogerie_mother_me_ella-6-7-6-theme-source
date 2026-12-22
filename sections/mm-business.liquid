@@ -155,8 +155,7 @@
         {{ heading | escape }}
       </h1>
       {%- if intro != blank -%}
-        {%- assign intro_paras = intro | split: '
-' -%}
+        {%- assign intro_paras = intro | newline_to_br | replace: '<br />', '|||' | split: '|||' -%}
         {%- for para in intro_paras -%}
           {%- assign para_clean = para | strip -%}
           {%- if para_clean != blank -%}
@@ -165,8 +164,7 @@
         {%- endfor -%}
       {%- endif -%}
       {%- if bridge != blank -%}
-        {%- assign bridge_paras = bridge | split: '
-' -%}
+        {%- assign bridge_paras = bridge | newline_to_br | replace: '<br />', '|||' | split: '|||' -%}
         {%- for para in bridge_paras -%}
           {%- assign para_clean = para | strip -%}
           {%- if para_clean != blank -%}
