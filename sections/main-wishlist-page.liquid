@@ -86,14 +86,31 @@
                 </div>
             </div>
             <div class="wishlist-footer pagination-right{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--slide-in{% endif %}" data-wishlist-footer>
-                <a class="wishlist-share link link-underline" href="mailto:?subject= {{ page.title | strip_html }}&amp;body=" data-wishlist-share>
-                    <div class="mail-icon-container">
-                        {% render 'icon-mail' %}
-                    </div>
-                    <span class="text">
-                        {{ 'wishlist.general.share' | t }}
-                    </span>
-                </a>
+                <div class="mm-wishlist-share" data-mm-wishlist-share>
+                    <button
+                        type="button"
+                        class="mm-wishlist-share__btn"
+                        data-mm-wishlist-share-native
+                        hidden
+                    >
+                        {{ 'wishlist.general.share_native' | t }}
+                    </button>
+                    <button
+                        type="button"
+                        class="mm-wishlist-share__btn"
+                        data-mm-wishlist-copy
+                    >
+                        {{ 'wishlist.general.share_copy' | t }}
+                    </button>
+                    <a class="wishlist-share mm-wishlist-share__btn link link-underline" href="mailto:" data-wishlist-share>
+                        <div class="mail-icon-container">
+                            {% render 'icon-mail' %}
+                        </div>
+                        <span class="text">
+                            {{ 'wishlist.general.share_email' | t }}
+                        </span>
+                    </a>
+                </div>
                 <ul class="pagination__list list-unstyled" role="list"  id="wishlist-paginate"></ul>
             </div>
         </div>
@@ -428,21 +445,9 @@
         }
 
         updateShareWishlistViaMail() {
-            const regex = /(<([^>]+)>)/ig;
-            const addedItems = document.querySelectorAll('[data-wishlist-added]');
-
-            const shareLinkElement = document.querySelector('[data-wishlist-share]');
-            let href = 'mailto:?subject= Wish List&body=';
-
-            addedItems.forEach((item, index) => {
-                const price = item.querySelector('.price__sale .price__last .price-item')?.textContent || item.querySelector('.price__regular .price__last .price-item')?.textContent;
-                const title = item.querySelector('[data-product-title]')?.dataset.productTitle;
-                const url = item.querySelector('[data-product-url]')?.dataset.productUrl;
-
-                href += encodeURIComponent(title + '\nPrice: ' + price?.replace(regex, '') + '\nLink: ' + window.location.protocol + '//' + window.location.hostname + url +'\n\n');
-            })
-
-            shareLinkElement.href = href;
+            if (window.mmWishlistShare && typeof window.mmWishlistShare.update === 'function') {
+                window.mmWishlistShare.update();
+            }
         }
 
         calculateCard06Padding() {
