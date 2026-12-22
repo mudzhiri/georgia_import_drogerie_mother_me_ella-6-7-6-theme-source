@@ -16,13 +16,27 @@
     return btn.querySelector('.mm-card-atc__label, .mm-product-card__btn-label') || btn;
   }
 
-  function setBusy(btn, busy, text) {
+  function namedAria(btn, state, visible) {
+    var named = btn.getAttribute('data-aria-' + state);
+    if (named) return named;
+    var title = (btn.getAttribute('data-product-title') || '').trim();
+    if (visible && title) return visible + ': ' + title;
+    return visible || '';
+  }
+
+  function setButtonLabel(btn, visible, state) {
+    if (visible != null) labelEl(btn).textContent = visible;
+    var aria = namedAria(btn, state, visible);
+    if (aria) btn.setAttribute('aria-label', aria);
+  }
+
+  function setBusy(btn, busy, text, state) {
     btn.classList.toggle('is-loading', busy);
     btn.disabled = busy;
     btn.setAttribute('aria-busy', busy ? 'true' : 'false');
     if (busy) btn.setAttribute('aria-disabled', 'true');
     else btn.removeAttribute('aria-disabled');
-    if (text != null) labelEl(btn).textContent = text;
+    if (text != null) setButtonLabel(btn, text, state || (busy ? 'adding' : 'add'));
   }
 
   function showError(scope, message) {
@@ -98,7 +112,7 @@
     var errorLabel = btn.getAttribute('data-label-error') || 'შეცდომა';
 
     clearError(scope);
-    setBusy(btn, true, addingLabel);
+    setBusy(btn, true, addingLabel, 'adding');
 
     var variantId = (form.querySelector('[name="id"]') || {}).value;
     var qty = parseInt((form.querySelector('[name="quantity"]') || {}).value || '1', 10) || 1;
@@ -133,18 +147,21 @@
 
         btn.classList.remove('is-loading');
         btn.classList.add('is-success');
-        labelEl(btn).textContent = addedLabel;
+        btn.removeAttribute('aria-busy');
+        setButtonLabel(btn, addedLabel, 'added');
         btn.disabled = true;
         refreshCartUI();
 
         window.setTimeout(function () {
           btn.classList.remove('is-success');
-          setBusy(btn, false, addLabel);
+          setBusy(btn, false, addLabel, 'add');
         }, SUCCESS_MS);
       })
       .catch(function (err) {
-        setBusy(btn, false, addLabel);
+        setBusy(btn, false, addLabel, 'add');
         btn.classList.remove('is-success');
+        var existing = scope && scope.querySelector('[data-mm-card-error]');
+        if (err && err.mmBlocked && existing && !existing.hidden && existing.textContent.trim()) return;
         showError(scope, (err && err.message) || errorLabel);
       });
   }
