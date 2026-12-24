@@ -5,6 +5,10 @@
   - product: product object
   - decorative: true for redundant thumbnail images inside named controls
   Outputs unescaped alt text. Callers must escape when writing HTML.
+
+  Priority:
+  1. Existing meaningful Georgian media alt
+  2. Localized product title when media alt is blank, technical, or non-Georgian
 {%- endcomment -%}
 {%- liquid
   assign mm_alt_out = ''
@@ -47,7 +51,16 @@
       endif
     endunless
 
-    if mm_technical
+    assign mm_has_georgian = false
+    assign mm_ka_letters = 'ა ბ გ დ ე ვ ზ თ ი კ ლ მ ნ ო პ ჟ რ ს ტ უ ფ ქ ღ ყ შ ჩ ც ძ წ ჭ ხ ჯ ჰ' | split: ' '
+    for mm_letter in mm_ka_letters
+      if mm_raw contains mm_letter
+        assign mm_has_georgian = true
+        break
+      endif
+    endfor
+
+    if mm_technical or mm_has_georgian == false
       assign mm_alt_out = mm_title
     else
       assign mm_alt_out = mm_raw
