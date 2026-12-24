@@ -6,6 +6,7 @@ function mmSafeProductAlt(alt, title) {
     if (down.includes('.jpg') || down.includes('.jpeg') || down.includes('.png') || down.includes('.webp') || down.includes('.gif')) return fallback || raw;
     if (raw.indexOf('http://') === 0 || raw.indexOf('https://') === 0 || raw.indexOf('/cdn/') !== -1) return fallback || raw;
     if (raw.indexOf(' ') === -1 && (raw.indexOf('-') !== -1 || raw.indexOf('_') !== -1)) return fallback || raw;
+    if (!/[\u10A0-\u10FF\u1C90-\u1CBF]/.test(raw)) return fallback || raw;
     return raw;
 }
 
