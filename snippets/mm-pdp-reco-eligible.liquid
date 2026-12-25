@@ -1,0 +1,123 @@
+{%- comment -%}
+  MOTHER & ME — whether a candidate may be recommended in a ranking pass.
+  Outputs 1 or 0.
+  Accepts: reco, current_product, src_purpose, src_family, src_audience,
+           src_age_min, src_age_max, pass, picked_ids
+{%- endcomment -%}
+{%- liquid
+  assign mm_ok = 0
+  assign mm_skip = false
+
+  if reco == blank or current_product == blank
+    assign mm_skip = true
+  endif
+  if mm_skip == false and reco.id == current_product.id
+    assign mm_skip = true
+  endif
+  if mm_skip == false and reco.available == false
+    assign mm_skip = true
+  endif
+  if mm_skip == false
+    assign id_token = ',' | append: reco.id | append: ','
+    if picked_ids contains id_token
+      assign mm_skip = true
+    endif
+  endif
+
+  if mm_skip == false
+    capture mm_reco_meta
+      render 'mm-pdp-reco-meta', product: reco
+    endcapture
+    assign mm_reco_meta = mm_reco_meta | strip | split: '|'
+    assign reco_purpose = mm_reco_meta[0]
+    assign reco_family = mm_reco_meta[1]
+    assign reco_audience = mm_reco_meta[2]
+    assign reco_age_min = mm_reco_meta[3]
+    assign reco_age_max = mm_reco_meta[4]
+
+    if src_audience == 'gift' or reco_audience == 'gift'
+      unless src_audience == reco_audience and src_purpose == reco_purpose
+        assign mm_skip = true
+      endunless
+    endif
+    if src_audience == 'baby' and reco_audience != 'baby' and reco_audience != 'unknown'
+      assign mm_skip = true
+    endif
+    if src_audience == 'mother' and reco_audience != 'mother' and reco_audience != 'unknown'
+      assign mm_skip = true
+    endif
+    if src_audience == 'child' and reco_audience != 'child' and reco_audience != 'unknown'
+      assign mm_skip = true
+    endif
+
+    if src_age_max != blank and reco_age_min != blank
+      assign src_max_n = src_age_max | plus: 0
+      assign reco_min_n = reco_age_min | plus: 0
+      if reco_min_n > src_max_n
+        assign mm_skip = true
+      endif
+    endif
+    if reco_age_max != blank and src_age_min != blank
+      assign reco_max_n = reco_age_max | plus: 0
+      assign src_min_n = src_age_min | plus: 0
+      if src_min_n > reco_max_n
+        assign mm_skip = true
+      endif
+    endif
+    if src_age_min != blank and reco_age_min != blank
+      assign src_min_n = src_age_min | plus: 0
+      assign reco_min_n = reco_age_min | plus: 0
+      if src_min_n != reco_min_n
+        assign mm_overlap = false
+        if src_age_max != blank
+          assign src_max_n = src_age_max | plus: 0
+          if src_max_n >= reco_min_n and src_min_n <= reco_min_n
+            assign mm_overlap = true
+          endif
+        endif
+        if reco_age_max != blank
+          assign reco_max_n = reco_age_max | plus: 0
+          if reco_max_n >= src_min_n and reco_min_n <= src_min_n
+            assign mm_overlap = true
+          endif
+        endif
+        unless mm_overlap
+          assign mm_skip = true
+        endunless
+      endif
+    endif
+
+    assign mm_complement = false
+    if src_purpose == 'pacifier' and reco_purpose == 'pacifier_clip'
+      assign mm_complement = true
+    endif
+    if src_purpose == 'pacifier_clip' and reco_purpose == 'pacifier'
+      assign mm_complement = true
+    endif
+
+    assign mm_close = false
+    if src_family != blank and src_family != 'other' and src_family == reco_family
+      assign mm_close = true
+    endif
+    if src_purpose == 'pacifier' or src_purpose == 'pacifier_clip' or src_purpose == 'learning_cutlery' or src_purpose == 'bib' or src_purpose == 'corner_guard' or src_purpose == 'outlet_cap' or src_purpose == 'milk_container' or src_purpose == 'brush_set'
+      assign mm_close = false
+    endif
+
+    if mm_skip == false
+      if pass == 1
+        if reco_purpose == src_purpose and src_purpose != 'other' and src_purpose != 'gift_card'
+          assign mm_ok = 1
+        endif
+      elsif pass == 2
+        if mm_complement
+          assign mm_ok = 1
+        endif
+      elsif pass == 3
+        if mm_close
+          assign mm_ok = 1
+        endif
+      endif
+    endif
+  endif
+-%}
+{{- mm_ok -}}

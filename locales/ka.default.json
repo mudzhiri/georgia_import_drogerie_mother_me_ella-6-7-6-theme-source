@@ -459,6 +459,8 @@
         "success": "პროდუქტი კალათაში დაემატა."
       },
       "related_products": "მსგავსი პროდუქტები",
+      "mm_reco_complementary": "შესაბამისი აქსესუარები",
+      "mm_reco_suggested": "რეკომენდებული პროდუქტები",
       "recently_viewed_products": "ბოლოს ნანახი პროდუქტები",
       "trust": {
         "free_shipping": "მიწოდება თბილისში: 6 ₾.",
