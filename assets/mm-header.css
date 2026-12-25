@@ -643,6 +643,56 @@ html:has(#mm-search-panel) body.open_search_mobile #search-form-mobile.halo-side
   border-radius: 2px;
 }
 
+.mm-search-panel__zero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+
+.mm-search-panel__inquiry-heading {
+  margin: 0;
+  color: var(--mm-search-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.mm-search-panel__inquiry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--mm-search-ink);
+  border-radius: 8px;
+  background: var(--mm-search-ink);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.mm-search-panel__inquiry:hover {
+  background: #173b33;
+  border-color: #173b33;
+  color: #ffffff;
+}
+
+.mm-search-panel__inquiry:focus-visible {
+  outline: 2px solid var(--mm-search-ink);
+  outline-offset: 3px;
+}
+
+.mm-search-panel__inquiry:active {
+  background: #102822;
+  border-color: #102822;
+}
+
 body.mm-search-open,
 html.mm-search-open {
   overflow: hidden;
