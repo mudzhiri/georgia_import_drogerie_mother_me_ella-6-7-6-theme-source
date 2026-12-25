@@ -4,12 +4,14 @@
 {% unless template.suffix contains 'landing' %}
 <div class="page-width page-width--narrow{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--slide-in{% endif %}">
 	<div class="container">
-	  <h1 class="main-page-title page-header{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--slide-in{% endif %}">
+	  <h1 id="MainPageTitle" class="main-page-title page-header{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--slide-in{% endif %}">
 	    {{ page.title | escape }}
 	  </h1>
+	  {%- if page.content != blank -%}
 	  <div class="rte{% if settings.banner_animation == 'effect_fade_up' %} scroll-trigger animate--slide-in{% endif %}">
 	    {{ page.content }}
 	  </div>
+	  {%- endif -%}
   	</div>
 </div>
 {% endunless %}
