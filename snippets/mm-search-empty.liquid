@@ -25,6 +25,20 @@
 
   assign empty_search_q = search.terms | url_encode
   assign clear_filters_url = routes.search_url | append: '?q=' | append: empty_search_q | append: '&type=product&options%5Bprefix%5D=last'
+
+  assign inquiry_url = blank
+  assign request_page = pages['პროდუქტის-მოთხოვნა']
+  if request_page == empty or request_page.url == blank
+    assign request_page = pages['special-order']
+  endif
+  if request_page != empty and request_page.url != blank
+    assign inquiry_url = request_page.url
+  else
+    assign inquiry_url = '/pages/პროდუქტის-მოთხოვნა'
+  endif
+  if search.terms != blank
+    assign inquiry_url = inquiry_url | append: '?q=' | append: empty_search_q
+  endif
 -%}
 
 <section
@@ -106,6 +120,23 @@
           </li>
         {%- endif -%}
       </ul>
+    {%- endif -%}
+
+    {%- if search.performed and search.terms != blank and search.results.size == 0 -%}
+      <aside class="mm-search-empty__inquiry" aria-labelledby="mm-search-inquiry-heading">
+        <h2 id="mm-search-inquiry-heading" class="mm-search-empty__inquiry-heading">
+          {{ 'general.search.mm_inquiry_heading' | t }}
+        </h2>
+        <p class="mm-search-empty__inquiry-text">
+          {{ 'general.search.mm_inquiry_text' | t }}
+        </p>
+        <a class="mm-search-empty__inquiry-cta" href="{{ inquiry_url }}">
+          {{ 'general.search.mm_inquiry_cta' | t }}
+        </a>
+        <p class="mm-search-empty__inquiry-note">
+          {{ 'general.search.mm_inquiry_note' | t }}
+        </p>
+      </aside>
     {%- endif -%}
   </div>
 </section>
