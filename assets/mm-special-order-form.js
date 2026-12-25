@@ -216,6 +216,29 @@
     }
   }
 
+  function sanitizePrefill(value) {
+    return String(value || '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .replace(/[<>]/g, '')
+      .trim()
+      .slice(0, 120);
+  }
+
+  function prefillFromQuery(form) {
+    var nameInput = form.querySelector('[data-mm-so-product-name]');
+    if (!nameInput || trim(nameInput.value)) return;
+    var params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch (e) {
+      return;
+    }
+    var raw = params.get('q') || params.get('product') || '';
+    var clean = sanitizePrefill(raw);
+    if (!clean) return;
+    nameInput.value = clean;
+  }
+
   function initForm(form) {
     if (!form || form.dataset.mmSoInit === '1') return;
     form.dataset.mmSoInit = '1';
@@ -233,6 +256,7 @@
     rows(form).forEach(function (row) {
       bindRow(form, row);
     });
+    prefillFromQuery(form);
     renumber(form);
 
     if (addBtn) {
