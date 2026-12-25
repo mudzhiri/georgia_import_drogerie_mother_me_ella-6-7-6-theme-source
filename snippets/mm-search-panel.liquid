@@ -80,9 +80,24 @@
   </div>
 </div>
 
+{%- liquid
+  assign inquiry_page_url = blank
+  assign request_page = pages['პროდუქტის-მოთხოვნა']
+  if request_page == empty or request_page.url == blank
+    assign request_page = pages['special-order']
+  endif
+  if request_page != empty and request_page.url != blank
+    assign inquiry_page_url = request_page.url
+  else
+    assign inquiry_page_url = '/pages/პროდუქტის-მოთხოვნა'
+  endif
+-%}
 <script type="application/json" id="mm-search-i18n">
   {
     "noResults": {{ 'general.search.mm_no_results' | t | json }},
+    "inquiryHeading": {{ 'general.search.mm_inquiry_heading' | t | json }},
+    "inquiryCta": {{ 'general.search.mm_inquiry_cta' | t | json }},
+    "inquiryUrl": {{ inquiry_page_url | json }},
     "viewAll": {{ 'general.search.mm_view_all' | t | json }},
     "loading": {{ 'accessibility.loading' | t | json }},
     "error": {{ 'general.search.mm_error' | t | json }},

@@ -87,6 +87,22 @@
       .replace(/"/g, '&quot;');
   }
 
+  function sanitizeQuery(value) {
+    return String(value || '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .replace(/[<>]/g, '')
+      .trim()
+      .slice(0, 120);
+  }
+
+  function inquiryHref(query) {
+    const base = i18n.inquiryUrl;
+    const clean = sanitizeQuery(query);
+    if (!base || !clean) return '';
+    const join = String(base).includes('?') ? '&' : '?';
+    return `${base}${join}q=${encodeURIComponent(clean)}`;
+  }
+
   function suggestionsStatus(count) {
     const template = i18n.suggestions || '';
     if (template.includes('{{ count }}')) {
@@ -415,6 +431,7 @@
       if (!this.results) return;
       this.results.innerHTML = '';
       this.results.hidden = true;
+      this.results.setAttribute('role', 'listbox');
       this.optionEls = [];
       this.activeIndex = -1;
       this.input?.setAttribute('aria-expanded', 'false');
@@ -497,6 +514,7 @@
     renderError() {
       if (!this.results) return;
       this.results.hidden = false;
+      this.results.setAttribute('role', 'region');
       this.optionEls = [];
       this.activeIndex = -1;
       this.input?.setAttribute('aria-expanded', 'true');
@@ -521,10 +539,24 @@
       if (!list.length) {
         this.optionEls = [];
         this.input?.removeAttribute('aria-activedescendant');
-        this.results.innerHTML = `<p class="mm-search-panel__empty">${escapeHtml(i18n.noResults || '')}</p>`;
+        this.results.setAttribute('role', 'region');
+        const href = inquiryHref(query);
+        const heading = escapeHtml(i18n.inquiryHeading || '');
+        const cta = escapeHtml(i18n.inquiryCta || '');
+        const inquiryHtml =
+          href && cta
+            ? `<p class="mm-search-panel__inquiry-heading">${heading}</p>
+               <a class="mm-search-panel__inquiry" href="${escapeHtml(href)}">${cta}</a>`
+            : '';
+        this.results.innerHTML = `<div class="mm-search-panel__zero">
+          <p class="mm-search-panel__empty">${escapeHtml(i18n.noResults || '')}</p>
+          ${inquiryHtml}
+        </div>`;
         if (this.status) this.status.textContent = i18n.noResults || '';
         return;
       }
+
+      this.results.setAttribute('role', 'listbox');
 
       const items = list
         .map((product, index) => {
