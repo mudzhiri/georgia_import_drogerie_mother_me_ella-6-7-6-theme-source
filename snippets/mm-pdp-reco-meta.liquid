@@ -1,0 +1,126 @@
+{%- comment -%}
+  MOTHER & ME — verified recommendation metadata from existing product fields.
+  Outputs: purpose|family|audience|age_min|age_max
+  Age values are months and only set when title or description states them.
+  Accepts: product
+{%- endcomment -%}
+{%- liquid
+  assign mm_p = product
+  assign mm_handle = mm_p.handle | default: ''
+  assign mm_title = mm_p.title | default: ''
+  assign mm_desc = mm_p.description | default: '' | strip_html
+  assign mm_type = mm_p.type | default: '' | strip
+  assign mm_blob = mm_handle | append: ' ' | append: mm_title | append: ' ' | append: mm_desc
+
+  assign mm_purpose = 'other'
+  if mm_handle contains 'geschenkgutschein' or mm_handle contains 'gift-card' or mm_type == 'სასაჩუქრე ბარათი'
+    assign mm_purpose = 'gift_card'
+  elsif mm_handle contains 'schnullerband' or mm_title contains 'მატყუარას სამაგრი'
+    assign mm_purpose = 'pacifier_clip'
+  elsif mm_handle contains 'schnuller' or mm_title contains 'საწოვარა'
+    assign mm_purpose = 'pacifier'
+  elsif mm_handle contains 'esslernbesteck' or mm_title contains 'სასწავლო ჭურჭელი'
+    assign mm_purpose = 'learning_cutlery'
+  elsif mm_handle contains 'tzchen' or mm_title contains 'წინსაფარი'
+    assign mm_purpose = 'bib'
+  elsif mm_handle contains 'eckenschutz' or mm_title contains 'კუთხის დამცავ'
+    assign mm_purpose = 'corner_guard'
+  elsif mm_handle contains 'steckdosen' or mm_title contains 'როზეტის'
+    assign mm_purpose = 'outlet_cap'
+  elsif mm_handle contains 'milchpulver' or mm_title contains 'კონტეინერი'
+    assign mm_purpose = 'milk_container'
+  elsif mm_handle contains 'b-rstenset' or mm_title contains 'ჯაგრის'
+    assign mm_purpose = 'brush_set'
+  elsif mm_handle contains 'mein-erstes-deo' or mm_title contains 'პირველი დეო'
+    assign mm_purpose = 'child_deodorant'
+  elsif mm_type == 'დეოდორანტები' or mm_handle contains 'deo'
+    assign mm_purpose = 'deodorant'
+  elsif mm_handle contains 'entferner' or mm_title contains 'მაკიაჟის მოსაშორებელი'
+    assign mm_purpose = 'makeup_pads'
+  elsif mm_handle contains 'augenpads' or mm_title contains 'პაჩ'
+    assign mm_purpose = 'eye_pads'
+  elsif mm_handle contains 'gesichtswasser' or mm_title contains 'ტონიკი'
+    assign mm_purpose = 'facial_toner'
+  elsif mm_handle contains 'gesichtsmaske' or mm_title contains 'ნიღაბი'
+    assign mm_purpose = 'facial_mask'
+  elsif mm_handle contains 'konzentrat' or mm_title contains 'კონცენტრატი'
+    assign mm_purpose = 'facial_concentrate'
+  elsif mm_handle contains 'pflegelotion' or mm_title contains 'ლოსიონი'
+    assign mm_purpose = 'body_lotion'
+  elsif mm_handle contains 'mama-pflege' or mm_title contains 'ორსულ'
+    assign mm_purpose = 'mama_oil'
+  elsif mm_handle contains 'brustwarzen' or mm_title contains 'მკერდის თავ'
+    assign mm_purpose = 'mama_nipple'
+  elsif mm_handle contains 'wundschutz' or mm_title contains 'დამცავი კრემი'
+    assign mm_purpose = 'baby_wound_cream'
+  elsif mm_handle contains 'pflegecreme' or mm_title contains 'მოვლის კრემი'
+    assign mm_purpose = 'baby_care_cream'
+  elsif mm_handle contains 'puder' or mm_title contains 'პუდრა'
+    assign mm_purpose = 'baby_powder'
+  elsif mm_handle contains 'baby-l' or mm_title contains 'ბავშვის ზეთი'
+    assign mm_purpose = 'baby_oil'
+  elsif mm_handle contains 'sp-lung' or mm_title contains 'სავარცხნი ბალზამი'
+    assign mm_purpose = 'baby_conditioner'
+  elsif mm_handle contains 'shampoo' or mm_handle contains 'wasch' or mm_title contains 'შამპუნი' or mm_title contains 'დასაბანი'
+    assign mm_purpose = 'baby_wash'
+  elsif mm_handle contains 'schaumbad' or mm_handle contains 'badezusatz' or mm_title contains 'აბაზან'
+    assign mm_purpose = 'baby_bath'
+  elsif mm_type == 'ბავშვის კვება' or mm_handle contains 'snack' or mm_title contains 'სნეკი' or mm_title contains 'ვაფლ' or mm_title contains 'გულები' or mm_title contains 'ჩხირ' or mm_title contains 'კრეკერ'
+    assign mm_purpose = 'baby_snack'
+  endif
+
+  assign mm_family = mm_purpose
+  if mm_purpose == 'baby_wound_cream' or mm_purpose == 'baby_care_cream' or mm_purpose == 'baby_powder' or mm_purpose == 'baby_oil'
+    assign mm_family = 'baby_skin'
+  elsif mm_purpose == 'baby_wash' or mm_purpose == 'baby_bath' or mm_purpose == 'baby_conditioner'
+    assign mm_family = 'baby_wash'
+  elsif mm_purpose == 'facial_toner' or mm_purpose == 'facial_mask' or mm_purpose == 'facial_concentrate' or mm_purpose == 'eye_pads' or mm_purpose == 'makeup_pads'
+    assign mm_family = 'face'
+  elsif mm_purpose == 'mama_oil' or mm_purpose == 'mama_nipple'
+    assign mm_family = 'mama'
+  elsif mm_purpose == 'deodorant' or mm_purpose == 'child_deodorant'
+    assign mm_family = 'deo'
+  elsif mm_purpose == 'baby_snack'
+    assign mm_family = 'baby_food'
+  endif
+
+  assign mm_audience = 'unknown'
+  if mm_purpose == 'gift_card'
+    assign mm_audience = 'gift'
+  elsif mm_purpose == 'mama_oil' or mm_purpose == 'mama_nipple' or mm_purpose == 'facial_toner' or mm_purpose == 'facial_mask' or mm_purpose == 'facial_concentrate' or mm_purpose == 'eye_pads' or mm_purpose == 'makeup_pads' or mm_purpose == 'body_lotion' or mm_purpose == 'deodorant'
+    assign mm_audience = 'mother'
+  elsif mm_purpose == 'child_deodorant'
+    assign mm_audience = 'child'
+  elsif mm_type == 'ბავშვის კანის მოვლა' or mm_type == 'ბავშვის კვება' or mm_type == 'აბაზანა და რეცხვა' or mm_type == 'სათამაშოები და აქსესუარები'
+    assign mm_audience = 'baby'
+  endif
+
+  assign mm_age_min = ''
+  assign mm_age_max = ''
+  if mm_blob contains '0–6' or mm_blob contains '0-6'
+    assign mm_age_min = 0
+    assign mm_age_max = 6
+  endif
+  if mm_blob contains 'დაბადებიდან' and mm_age_min == blank
+    assign mm_age_min = 0
+  endif
+  if mm_blob contains '6 თვიდან'
+    assign mm_age_min = 6
+  endif
+  if mm_blob contains '8 თვიდან' or mm_blob contains '8 თვის' or mm_blob contains 'რვა თვ'
+    assign mm_age_min = 8
+  endif
+  if mm_blob contains '1 წლიდან' or mm_blob contains '1 წელზე'
+    assign mm_age_min = 12
+  endif
+  if mm_blob contains '3 წლიდან' or mm_blob contains 'სამი წლ'
+    assign mm_age_min = 36
+  endif
+  if mm_blob contains '8 წლიდან'
+    assign mm_age_min = 96
+  endif
+  if mm_age_min != blank and mm_age_min >= 36 and mm_audience == 'baby'
+    assign mm_audience = 'child'
+  endif
+-%}
+{{- mm_purpose -}}|{{- mm_family -}}|{{- mm_audience -}}|{{- mm_age_min -}}|{{- mm_age_max -}}
