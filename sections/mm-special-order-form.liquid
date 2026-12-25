@@ -59,6 +59,11 @@
     assign intro = intro | replace: '&amp;', '&' | replace: '&#38;', '&'
   endif
 
+  assign mm_so_page_title_is_h1 = false
+  if template.name == 'page' and template.suffix == blank
+    assign mm_so_page_title_is_h1 = true
+  endif
+
   assign form_id = 'mm-special-order-form-' | append: section.id
   assign name_id = 'mm-so-name-' | append: section.id
   assign email_id = 'mm-so-email-' | append: section.id
@@ -71,14 +76,18 @@
 <section
   id="mm-special-order-form-{{ section.id }}"
   class="mm-so-form"
-  {% if heading != blank %}aria-labelledby="mm-so-form-heading-{{ section.id }}"{% endif %}
+  {% if mm_so_page_title_is_h1 %}
+    aria-labelledby="MainPageTitle"
+  {% elsif heading != blank %}
+    aria-labelledby="mm-so-form-heading-{{ section.id }}"
+  {% endif %}
 >
   <div class="mm-so-form__inner">
     <header class="mm-so-form__header">
       {%- if eyebrow != blank -%}
         <p class="mm-so-form__eyebrow">{{ eyebrow | escape }}</p>
       {%- endif -%}
-      {%- if heading != blank -%}
+      {%- if heading != blank and mm_so_page_title_is_h1 == false -%}
         <h1 id="mm-so-form-heading-{{ section.id }}" class="mm-so-form__heading">
           {{ heading | escape }}
         </h1>
