@@ -15,11 +15,8 @@
         assign swipe = false
         assign mm_reco_hide = false
         assign mm_reco_cards_stripped = ''
-        if recommendations.performed and recommendations.products_count == 0
-          assign mm_reco_hide = true
-        endif
     -%}
-    {%- if recommendations.performed and recommendations.products_count > 0 and mm_reco_hide == false -%}
+    {%- if recommendations.performed and mm_reco_hide == false -%}
       {%- capture mm_reco_cards -%}
         {% render 'mm-pdp-related-cards',
           products: recommendations.products,
