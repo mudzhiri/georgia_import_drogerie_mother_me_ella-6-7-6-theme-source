@@ -29,6 +29,10 @@
   margin-bottom: 20px;
 }
 
+.template-page .shopify-section:has(.main-page-title) + .section-mm-special-order-form .mm-so-form__inner {
+  padding-top: 8px;
+}
+
 .mm-so-form__eyebrow {
   margin: 0;
   color: var(--mm-sof-heading);
