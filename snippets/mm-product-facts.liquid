@@ -1,6 +1,7 @@
 {%- comment -%}
   2–3 compact PDP facts before the buy button — only from real product data.
   No invented health claims or skin-type placeholders.
+  Variant-dependent size/denomination is marked for client sync on variant change.
 {%- endcomment -%}
 {%- liquid
   assign fact_size = blank
@@ -8,10 +9,23 @@
   assign fact_age = product.metafields.custom.age_recommendation
   assign fact_size_label = 'products.product.facts.size' | t
   assign fact_type_label = 'products.product.facts.type' | t
+  assign fact_size_from_variant = false
 
-  # Catalog type/option labels are often EN; show Georgian on gift cards
   assign fact_type_down = fact_type | downcase
-  if product.gift_card or fact_type_down == 'gift card'
+  assign mm_is_gift_card = false
+  if product.gift_card or fact_type_down == 'gift card' or fact_type == 'სასაჩუქრე ბარათი'
+    assign mm_is_gift_card = true
+  endif
+  unless mm_is_gift_card
+    for option in product.options_with_values
+      assign mm_option_down = option.name | downcase | strip
+      if mm_option_down == 'denomination' or option.name == 'ნომინალი'
+        assign mm_is_gift_card = true
+      endif
+    endfor
+  endunless
+
+  if mm_is_gift_card
     assign fact_type = 'products.product.types.gift_card' | t
     assign fact_size_label = 'products.product.options.denomination' | t
   endif
@@ -19,6 +33,7 @@
   assign v = product.selected_or_first_available_variant
   if v != blank and v.title != blank and v.title != 'Default Title'
     assign fact_size = v.title | strip
+    assign fact_size_from_variant = true
   endif
 
   if fact_size == blank
@@ -51,7 +66,10 @@
     {%- if fact_size != blank -%}
       <li class="mm-pdp-facts__item">
         <span class="mm-pdp-facts__label">{{ fact_size_label }}</span>
-        <span class="mm-pdp-facts__value">{{ fact_size | escape }}</span>
+        <span
+          class="mm-pdp-facts__value"
+          {% if fact_size_from_variant %}data-mm-fact-variant-value{% endif %}
+        >{{ fact_size | escape }}</span>
       </li>
     {%- endif -%}
     {%- if fact_type != blank -%}
