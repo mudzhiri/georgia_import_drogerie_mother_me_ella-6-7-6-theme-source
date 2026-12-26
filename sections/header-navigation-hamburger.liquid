@@ -283,7 +283,7 @@
                             </div>
                         {%- endif -%}
                     {% elsif settings.enable_currencies %}
-                    {{ "jquery.currencies.min.js" | asset_url | script_tag }}
+                    <script src="{{ 'jquery.currencies.min.js' | asset_url }}" defer></script>
                     {%- endif -%}
                 {%- endif -%}
 
