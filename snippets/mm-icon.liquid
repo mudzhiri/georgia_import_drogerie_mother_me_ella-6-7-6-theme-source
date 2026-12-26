@@ -1,0 +1,58 @@
+{% doc %}
+  MOTHER & ME soft-sculpted icon. Decorative SVG for labelled controls.
+
+  @param {string} name - home, search, categories, account, wishlist, cart, menu, close, arrow
+  @param {string} [class] - extra class names
+{% enddoc %}
+{%- liquid
+  assign mm_icon_name = name | default: '' | strip
+  assign mm_icon_class = class | default: '' | strip
+-%}
+{%- if mm_icon_name != blank -%}
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  class="mm-icon mm-icon--{{ mm_icon_name }}{% if mm_icon_class != blank %} {{ mm_icon_class }}{% endif %}"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  data-mm-icon="{{ mm_icon_name }}"
+>
+  {%- case mm_icon_name -%}
+    {%- when 'home' -%}
+      <path d="M4.35 11.2 12 4.5l7.65 6.7"/>
+      <path d="M6.2 10.4v7.95c0 .97.78 1.75 1.75 1.75h8.1c.97 0 1.75-.78 1.75-1.75V10.4"/>
+      <path d="M10.05 20.1v-5.2c0-.7.57-1.27 1.27-1.27h1.36c.7 0 1.27.57 1.27 1.27v5.2"/>
+    {%- when 'search' -%}
+      <circle cx="10.55" cy="10.5" r="5.85"/>
+      <path d="M14.9 14.85 19.4 19.35"/>
+    {%- when 'categories' -%}
+      <rect x="4.15" y="4.15" width="6.7" height="6.7" rx="2.2"/>
+      <rect x="13.15" y="4.15" width="6.7" height="6.7" rx="2.2"/>
+      <rect x="4.15" y="13.15" width="6.7" height="6.7" rx="2.2"/>
+      <rect x="13.15" y="13.15" width="6.7" height="6.7" rx="2.2"/>
+    {%- when 'account' -%}
+      <circle cx="12" cy="8.05" r="3.2"/>
+      <path d="M5.5 19.2c.62-3.4 3.12-5.25 6.5-5.25s5.88 1.85 6.5 5.25"/>
+    {%- when 'wishlist' -%}
+      <path d="M12 19.6c-.3 0-5.9-3.58-7.62-6.62C3 10.62 4.12 7.42 7.08 6.7c1.72-.42 3.34.36 4.24 1.74.2.3.46.3.66 0 .9-1.38 2.52-2.16 4.24-1.74 2.96.72 4.08 3.92 2.66 6.28C17.9 16.02 12.3 19.6 12 19.6Z"/>
+    {%- when 'cart' -%}
+      <path d="M7.2 9.1h9.6c.74 0 1.32.64 1.24 1.38l-.8 8.12c-.08.8-.76 1.4-1.56 1.4H8.32c-.8 0-1.48-.6-1.56-1.4l-.8-8.12C5.88 9.74 6.46 9.1 7.2 9.1Z"/>
+      <path d="M9.05 9.1V7.8A2.95 2.95 0 0 1 12 4.85 2.95 2.95 0 0 1 14.95 7.8V9.1"/>
+    {%- when 'menu' -%}
+      <path d="M5.15 7.15h13.7"/>
+      <path d="M5.15 12h13.7"/>
+      <path d="M5.15 16.85h13.7"/>
+    {%- when 'close' -%}
+      <path d="M7.1 7.1 16.9 16.9"/>
+      <path d="M16.9 7.1 7.1 16.9"/>
+    {%- when 'arrow' -%}
+      <path d="M5.1 12h13.15"/>
+      <path d="M13.3 7.05 18.55 12 13.3 16.95"/>
+  {%- endcase -%}
+</svg>
+{%- endif -%}
