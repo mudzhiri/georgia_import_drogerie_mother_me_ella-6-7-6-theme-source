@@ -208,11 +208,19 @@
     return gallery.querySelectorAll('img.mm-card-media__layer');
   }
 
+  function galleryBaseEl(gallery) {
+    return (
+      gallery.querySelector('img.mm-card-media__layer:not(.mm-card-media__layer--swap)') ||
+      gallery.querySelector('.mm-card-media__image:not(.mm-card-media__layer--swap)') ||
+      gallery.querySelector('.mm-product-card__image:not(.mm-card-media__layer--swap)') ||
+      gallery.querySelector('img:not(.mm-card-media__layer--swap)')
+    );
+  }
+
   function galleryImageEl(gallery) {
     return (
       gallery.querySelector('img.mm-card-media__layer.is-active') ||
-      gallery.querySelector('.mm-card-media__image') ||
-      gallery.querySelector('.mm-product-card__image') ||
+      galleryBaseEl(gallery) ||
       gallery.querySelector('img')
     );
   }
@@ -270,9 +278,11 @@
   }
 
   function ensureLayers(gallery) {
-    var base = galleryImageEl(gallery);
+    var base = galleryBaseEl(gallery);
     if (!base) return null;
-    base.classList.add('mm-card-media__image', 'mm-card-media__layer', 'is-active');
+    if (!base.classList.contains('mm-card-media__layer')) {
+      base.classList.add('mm-card-media__image', 'mm-card-media__layer', 'is-active');
+    }
     var swap = gallery.querySelector('img.mm-card-media__layer--swap');
     if (!swap) {
       swap = document.createElement('img');
