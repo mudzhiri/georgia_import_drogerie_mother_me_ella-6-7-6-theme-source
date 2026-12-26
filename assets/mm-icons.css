@@ -1,0 +1,144 @@
+/* MOTHER & ME — MOT-003 soft sculpted icon system.
+   Local overrides only. Does not restyle vendor SVGs globally. */
+
+:root {
+  --mm-icon-stroke: 1.8;
+  --mm-icon-ink: var(--mm-primary, #214d43);
+  --mm-icon-active-surface: #e2eee6;
+  --mm-icon-press: 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  --mm-icon-return: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --mm-icon-shadow: drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.72)) drop-shadow(0 1px 1.4px rgba(33, 77, 67, 0.14));
+}
+
+svg.mm-icon {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: var(--mm-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: inherit;
+  filter: var(--mm-icon-shadow);
+  transition:
+    color var(--mm-icon-return),
+    filter var(--mm-icon-return),
+    opacity var(--mm-icon-return);
+}
+
+svg.mm-icon path,
+svg.mm-icon circle,
+svg.mm-icon rect,
+svg.mm-icon line,
+svg.mm-icon polyline {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: inherit;
+  stroke-linecap: inherit;
+  stroke-linejoin: inherit;
+}
+
+/* Beat existing header/toolbar fill: currentColor !important without global SVG rewrites */
+.header-mobile.mm-float-header svg.mm-icon,
+.header-mobile.mm-float-header .header__icon svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--search svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--account svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--cart svg.mm-icon,
+.header-nav-hamburger svg.mm-icon,
+.header-nav-hamburger .header__icon svg.mm-icon,
+.header-nav-hamburger .header__icon--search svg.mm-icon,
+.header__icon--account svg.mm-icon,
+.header__icon--wishlist svg.mm-icon,
+.header__icon--cart svg.mm-icon,
+.header-mobile .header__icon--account svg.mm-icon,
+.header-mobile .header__icon--wishlist svg.mm-icon,
+.header-mobile .header__icon--cart svg.mm-icon,
+.halo-sticky-toolbar-mobile svg.mm-icon,
+.halo-sticky-toolbar-mobile span.icon svg.mm-icon,
+.halo-sticky-toolbar-mobile .bottom-bar--list .icon svg.mm-icon,
+.mm-search-panel svg.mm-icon {
+  fill: none !important;
+  stroke: currentColor !important;
+  color: inherit;
+}
+
+.mm-search-panel__submit svg.mm-icon {
+  width: 22px !important;
+  height: 22px !important;
+  max-width: 22px;
+  max-height: 22px;
+}
+
+.mm-search-panel__close svg.mm-icon {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.header-mobile.mm-float-header .header__icon svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--search svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--account svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--cart svg.mm-icon,
+.header-mobile.mm-float-header .mobileMenu-toggle svg.mm-icon {
+  width: 22px !important;
+  height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+  color: var(--mm-fh-ink, var(--mm-icon-ink)) !important;
+}
+
+.header-nav-hamburger .header__icon svg.mm-icon,
+.header-nav-hamburger .header__icon--search svg.mm-icon {
+  width: 24px !important;
+  height: 24px !important;
+  color: var(--header_icons_color, var(--mm-icon-ink)) !important;
+}
+
+.halo-sticky-toolbar-mobile .bottom-bar--list svg.mm-icon {
+  width: var(--icon-size, 22px);
+  height: var(--icon-size, 22px);
+}
+
+/* Header press already uses scale. Only sink the glyph, never a second scale. */
+.header-mobile.mm-float-header .mm-float-header__btn:active svg.mm-icon,
+.header-mobile.mm-float-header .mobileMenu-toggle:active svg.mm-icon,
+.header-nav-hamburger .header__icon:active svg.mm-icon {
+  transform: translateY(1px);
+  transition-duration: var(--mm-icon-press);
+}
+
+.halo-sticky-toolbar-mobile .bottom-bar--list li > a:active svg.mm-icon,
+.halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search:active svg.mm-icon,
+.halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-cart:active svg.mm-icon {
+  /* MOT-002 already scales the icon. Keep that motion; do not add another scale. */
+  filter: drop-shadow(0 0.4px 0.6px rgba(33, 77, 67, 0.1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .header-mobile.mm-float-header .mm-float-header__btn:hover svg.mm-icon,
+  .header-mobile.mm-float-header .mobileMenu-toggle:hover svg.mm-icon,
+  .header-nav-hamburger .header__icon:hover svg.mm-icon,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > a:hover svg.mm-icon,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search:hover svg.mm-icon,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-cart:hover svg.mm-icon {
+    filter: drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.85)) drop-shadow(0 1.4px 2px rgba(33, 77, 67, 0.18));
+  }
+}
+
+.header__icon[disabled] svg.mm-icon,
+.header__icon[aria-disabled="true"] svg.mm-icon,
+.halo-sticky-toolbar-mobile [aria-disabled="true"] svg.mm-icon,
+.halo-sticky-toolbar-mobile .customer_accounts_disable svg.mm-icon {
+  opacity: 0.42;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  svg.mm-icon,
+  .header-mobile.mm-float-header .mm-float-header__btn:active svg.mm-icon,
+  .header-mobile.mm-float-header .mobileMenu-toggle:active svg.mm-icon,
+  .header-nav-hamburger .header__icon:active svg.mm-icon {
+    transition: none !important;
+    transform: none !important;
+  }
+}
