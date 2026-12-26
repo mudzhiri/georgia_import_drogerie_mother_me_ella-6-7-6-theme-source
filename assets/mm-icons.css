@@ -5,8 +5,11 @@
   --mm-icon-stroke: 1.8;
   --mm-icon-ink: var(--mm-primary, #214d43);
   --mm-icon-active-surface: #e2eee6;
-  --mm-icon-press: 120ms cubic-bezier(0.22, 1, 0.36, 1);
-  --mm-icon-return: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --mm-icon-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mm-icon-press-duration: 120ms;
+  --mm-icon-return-duration: 200ms;
+  --mm-icon-press: var(--mm-icon-press-duration) var(--mm-icon-ease);
+  --mm-icon-return: var(--mm-icon-return-duration) var(--mm-icon-ease);
   --mm-icon-shadow: drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.72)) drop-shadow(0 1px 1.4px rgba(33, 77, 67, 0.14));
 }
 
@@ -99,12 +102,34 @@ svg.mm-icon polyline {
   height: var(--icon-size, 22px);
 }
 
-/* Header press already uses scale. Only sink the glyph, never a second scale. */
+/* Header icons only. Bottom-nav keeps MOT-002 scale; do not add transform here. */
+.header-mobile.mm-float-header .header__icon svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--search svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--account svg.mm-icon,
+.header-mobile.mm-float-header .header__icon--cart svg.mm-icon,
+.header-mobile.mm-float-header .mobileMenu-toggle svg.mm-icon,
+.header-nav-hamburger .header__icon svg.mm-icon,
+.header-nav-hamburger .header__icon--search svg.mm-icon,
+.header-nav-hamburger .header__icon--account svg.mm-icon,
+.header-nav-hamburger .header__icon--wishlist svg.mm-icon,
+.header-nav-hamburger .header__icon--cart svg.mm-icon {
+  transition:
+    color var(--mm-icon-return),
+    filter var(--mm-icon-return),
+    opacity var(--mm-icon-return),
+    transform var(--mm-icon-return);
+}
+
+/* Press: 120ms sink. Release uses the 200ms transform transition above. */
 .header-mobile.mm-float-header .mm-float-header__btn:active svg.mm-icon,
 .header-mobile.mm-float-header .mobileMenu-toggle:active svg.mm-icon,
 .header-nav-hamburger .header__icon:active svg.mm-icon {
   transform: translateY(1px);
-  transition-duration: var(--mm-icon-press);
+  transition:
+    color var(--mm-icon-press),
+    filter var(--mm-icon-press),
+    opacity var(--mm-icon-press),
+    transform var(--mm-icon-press);
 }
 
 .halo-sticky-toolbar-mobile .bottom-bar--list li > a:active svg.mm-icon,
@@ -135,6 +160,9 @@ svg.mm-icon polyline {
 
 @media (prefers-reduced-motion: reduce) {
   svg.mm-icon,
+  .header-mobile.mm-float-header .header__icon svg.mm-icon,
+  .header-mobile.mm-float-header .mobileMenu-toggle svg.mm-icon,
+  .header-nav-hamburger .header__icon svg.mm-icon,
   .header-mobile.mm-float-header .mm-float-header__btn:active svg.mm-icon,
   .header-mobile.mm-float-header .mobileMenu-toggle:active svg.mm-icon,
   .header-nav-hamburger .header__icon:active svg.mm-icon {
