@@ -11,7 +11,7 @@
         <div class="site-nav-mobile nav" data-navigation-mobile>
           <div class="menu-heading-mobile halo-sidebar-header">
             <span class="title" id="mm-mobile-nav-title">{{ 'general.common.menu' | t }}</span>
-            <button type="button" class="halo-sidebar-close" data-menu-close-sidebar aria-label="{{ 'general.common.close' | t }}">{% render 'icon-close' %}{{ 'general.common.close' | t }}</button>
+            <button type="button" class="halo-sidebar-close" data-menu-close-sidebar aria-label="{{ 'accessibility.menu_close' | t }}">{% render 'icon-close' %}{{ 'accessibility.menu_close' | t }}</button>
           </div>
           <div class="mm-drawer-lang" data-mm-lang-slot>
             {% render 'mm-language-switcher', id_suffix: 'drawer' %}
@@ -24,7 +24,7 @@
         </div>
       {%- else -%}
         <div class="site-nav-mobile nav-menu-tab nav-mobile-menu-tab" data-navigation-tab-mobile></div>
-        <button type="button" class="halo-sidebar-close halo-sidebar-close-custom" data-menu-close-sidebar aria-label="{{ 'general.common.close' | t }}">{% render 'icon-close' %}{{ 'general.common.close' | t }}</button>
+        <button type="button" class="halo-sidebar-close halo-sidebar-close-custom" data-menu-close-sidebar aria-label="{{ 'accessibility.menu_close' | t }}">{% render 'icon-close' %}{{ 'accessibility.menu_close' | t }}</button>
         <div class="site-nav-mobile nav menu-custom-mobile" data-navigation-mobile></div>
         <ul class="list-menu-loading" role="list">
           {%- for i in (1..9)-%}
