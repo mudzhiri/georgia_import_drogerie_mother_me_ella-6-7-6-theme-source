@@ -216,7 +216,11 @@
         endif
     endif
 -%}
-<{% if section.settings.sticky_header_type != 'none' %}sticky-header data-sticky-type="{{ section.settings.sticky_header_type }}"{% else %}div{% endif %} class="header-navigation-wrapper{{sticky_header}}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
+{%- if section.settings.sticky_header_type != 'none' -%}
+<sticky-header data-sticky-type="{{ section.settings.sticky_header_type }}" class="header-navigation-wrapper{{ sticky_header }}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
+{%- else -%}
+<div class="header-navigation-wrapper{{ sticky_header }}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
+{%- endif -%}
 <div class="header-navigation header-nav-hamburger{{header_transparent}}{% if section.settings.header_layout_style == 'style_1'%} header-nav-hamburger--style1 header-nav-hamburger--menu_center{% else %} header-nav-hamburger--style2{% endif %}">
     <div class="container container-{{ section.settings.container }} d-flex flex-jc-between flex-align-center p-static o-unset{% if section.settings.sticky_header_width == 'full' %} sticky-container-full{% endif %}">
         {%- for block in section.blocks -%}
@@ -493,7 +497,11 @@
     {%- endfor -%}
     </div>
 </div>
-</{% if section.settings.sticky_header_type != 'none' %}sticky-header{% else %}div{% endif %}>
+{%- if section.settings.sticky_header_type != 'none' -%}
+</sticky-header>
+{%- else -%}
+</div>
+{%- endif -%}
 
 {%- if header_icons -%}
     {%- if settings.enable_multilang_shopify or settings.enable_currencies -%}
