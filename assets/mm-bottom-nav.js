@@ -20,20 +20,22 @@
     return path.endsWith('/') && path !== '/' ? path.slice(0, -1) : path;
   }
 
+  function isProductPath(path) {
+    return path === '/products' || path.startsWith('/products/') || path.includes('/products/');
+  }
+
   function routeKey() {
     const path = stripRoot(window.location.pathname);
     const pageType = document.body?.className.match(/template-([a-z0-9_/-]+)/)?.[1] || '';
 
+    // Collection-context PDPs use /collections/:handle/products/:handle.
+    // Those are product pages, not category pages.
+    if (pageType === 'product' || isProductPath(path)) return '';
+
     if (pageType === 'index' || path === '/') return 'home';
     if (pageType === 'search' || path === '/search' || path.startsWith('/search/')) return 'search';
-    if (
-      pageType === 'collection' ||
-      pageType === 'list-collections' ||
-      path === '/collections' ||
-      path.startsWith('/collections/')
-    ) {
-      return 'categories';
-    }
+    if (pageType === 'collection' || pageType === 'list-collections') return 'categories';
+    if (path === '/collections' || /^\/collections\/[^/]+$/.test(path)) return 'categories';
     if (pageType === 'cart' || path === '/cart') return 'cart';
     if (pageType.indexOf('customers') === 0 || path === '/account' || path.startsWith('/account/')) {
       return 'account';
@@ -42,6 +44,23 @@
       return 'wishlist';
     }
     return '';
+  }
+
+  function linkPath(anchor) {
+    try {
+      const url = new URL(anchor.href, window.location.origin);
+      return stripRoot(url.pathname);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function isCurrentPageLink(anchor) {
+    if (!anchor || anchor.tagName !== 'A' || !anchor.getAttribute('href')) return false;
+    const hrefPath = linkPath(anchor);
+    const path = stripRoot(window.location.pathname);
+    if (!hrefPath) return false;
+    return hrefPath === path;
   }
 
   function overlayKey() {
@@ -64,7 +83,6 @@
   }
 
   function setActive(key) {
-    const route = routeKey();
     controls().forEach((li) => {
       const current = itemKey(li);
       const control = li.querySelector('a, button, .mm-toolbar-search, .mm-toolbar-cart');
@@ -73,7 +91,7 @@
       if (control) control.classList.toggle('is-mm-nav-active', isActive);
 
       if (control && control.tagName === 'A') {
-        if (route && current === route) control.setAttribute('aria-current', 'page');
+        if (isCurrentPageLink(control)) control.setAttribute('aria-current', 'page');
         else control.removeAttribute('aria-current');
       }
     });

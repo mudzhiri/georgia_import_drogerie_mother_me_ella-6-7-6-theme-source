@@ -30,6 +30,9 @@
   if mm_nav_current == blank and request.path contains '/account'
     assign mm_nav_current = 'account'
   endif
+  if mm_page_type == 'product' or request.path contains '/products/'
+    assign mm_nav_current = ''
+  endif
 -%}
 <div class="halo-sticky-toolbar-mobile">
     <div class="bottom-bar">
@@ -95,6 +98,22 @@
                     assign mm_toolbar_active = false
                     if mm_toolbar_key != blank and mm_toolbar_key == mm_nav_current
                       assign mm_toolbar_active = true
+                    endif
+                    assign mm_aria_current = false
+                    if mm_toolbar_key == 'home' and request.page_type == 'index'
+                      assign mm_aria_current = true
+                    elsif mm_toolbar_key == 'categories' and request.page_type == 'list-collections'
+                      assign mm_aria_current = true
+                    elsif mm_toolbar_key == 'wishlist' and request.page_type == 'page'
+                      if page.handle == 'wishlist' or page.handle == 'wish-list'
+                        assign mm_aria_current = true
+                      endif
+                    elsif mm_toolbar_key == 'cart' and request.page_type == 'cart'
+                      assign mm_aria_current = true
+                    elsif mm_toolbar_key == 'account' and request.path contains '/account'
+                      if routes.account_login_url contains '/account'
+                        assign mm_aria_current = true
+                      endif
                     endif
                 -%}
                 {%- if show_toolbar_item and icon != blank or show_toolbar_item and text != blank -%}
@@ -167,7 +186,7 @@
                           {%- if text != blank %} aria-label="{{ text | escape }}"{% endif -%}
                           {%- if mm_toolbar_key != blank %} data-mm-toolbar="{{ mm_toolbar_key }}"{% endif -%}
                           {%- if mm_link_class != blank %} class="{{ mm_link_class }}"{% endif -%}
-                          {%- if mm_toolbar_active %} aria-current="page"{% endif -%}
+                          {%- if mm_aria_current %} aria-current="page"{% endif -%}
                           {%- if action_icon == 'wishlist' and mm_wishlist_url != blank -%}
                             href="{{ mm_wishlist_url }}"
                           {%- elsif action_icon == 'account' -%}
