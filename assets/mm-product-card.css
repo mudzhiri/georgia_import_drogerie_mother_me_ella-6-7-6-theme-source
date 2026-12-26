@@ -95,6 +95,23 @@
   z-index: 1;
 }
 
+/*
+ * Collection/search keep the first card image at opacity 1 via
+ * mm-image-loading.css and mm-collection-product-images.css.
+ * Photo Switch must hide that layer when it is no longer active.
+ */
+.card-media.mm-card-media--multi > img.mm-card-media__layer:not(.is-active),
+.template-collection .productListing .card-media.mm-card-media--multi > img.mm-card-media__layer:first-of-type:not(.is-active),
+.template-search .productListing .card-media.mm-card-media--multi > img.mm-card-media__layer:first-of-type:not(.is-active) {
+  opacity: 0;
+}
+
+.card-media.mm-card-media--multi > img.mm-card-media__layer.is-active,
+.template-collection .productListing .card-media.mm-card-media--multi > img.mm-card-media__layer.is-active,
+.template-search .productListing .card-media.mm-card-media--multi > img.mm-card-media__layer.is-active {
+  opacity: 1;
+}
+
 .mm-card-media--multi .mm-card-media__layer--swap:not([src]) {
   visibility: hidden;
 }
