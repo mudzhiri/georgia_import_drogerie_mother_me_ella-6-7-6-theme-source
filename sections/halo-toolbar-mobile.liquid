@@ -95,6 +95,7 @@
                     elsif link contains '/collections' or text == 'Collection' or text == 'კატეგორიები'
                       assign mm_toolbar_key = 'categories'
                     endif
+                    assign mm_icon_name = mm_toolbar_key
                     assign mm_toolbar_active = false
                     if mm_toolbar_key != blank and mm_toolbar_key == mm_nav_current
                       assign mm_toolbar_active = true
@@ -131,7 +132,9 @@
                             aria-label="{{ 'general.search.search' | t }}"
                           >
                             <span class="icon" aria-hidden="true">
-                              {%- if icon != blank -%}
+                              {%- if mm_icon_name != blank -%}
+                                {% render 'mm-icon', name: mm_icon_name %}
+                              {%- elsif icon != blank -%}
                                 {{ icon }}
                               {%- endif -%}
                             </span>
@@ -150,7 +153,9 @@
                             aria-label="{% if text != blank %}{{ text | escape }}{% else %}{{ 'accessibility.cart' | t }}{% endif %}"
                           >
                             <span class="icon" aria-hidden="true">
-                              {%- if icon != blank -%}
+                              {%- if mm_icon_name != blank -%}
+                                {% render 'mm-icon', name: mm_icon_name %}
+                              {%- elsif icon != blank -%}
                                 {{ icon }}
                               {%- endif -%}
                               <div
@@ -203,7 +208,9 @@
                           {%- endif -%}
                         >
                             <span class="icon" aria-hidden="true">
-                              {%- if icon != blank -%}
+                              {%- if mm_icon_name != blank -%}
+                                {% render 'mm-icon', name: mm_icon_name %}
+                              {%- elsif icon != blank -%}
                                 {{ icon }}
                               {%- elsif action_icon == 'wishlist' -%}
                                 {% render 'icon-heart' %}
