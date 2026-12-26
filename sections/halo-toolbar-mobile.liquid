@@ -1,7 +1,36 @@
 {%- if section.settings.display_section -%}
 {{ 'component-toolbar-mobile.css' | asset_url | stylesheet_tag }}
+{{ 'mm-bottom-nav.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'mm-bottom-nav.js' | asset_url }}" defer></script>
 {%- capture mm_wishlist_url -%}{% render 'mm-wishlist-url' %}{%- endcapture -%}
 {%- assign mm_wishlist_url = mm_wishlist_url | strip -%}
+{%- if mm_wishlist_url == blank -%}
+  {%- if page.handle == 'wishlist' or page.handle == 'wish-list' -%}
+    {%- assign mm_wishlist_url = page.url -%}
+  {%- endif -%}
+{%- endif -%}
+{%- liquid
+  assign mm_nav_current = ''
+  assign mm_page_type = request.page_type | default: ''
+  if mm_page_type == 'index'
+    assign mm_nav_current = 'home'
+  elsif mm_page_type == 'search'
+    assign mm_nav_current = 'search'
+  elsif mm_page_type == 'collection' or mm_page_type == 'list-collections'
+    assign mm_nav_current = 'categories'
+  elsif mm_page_type == 'cart'
+    assign mm_nav_current = 'cart'
+  elsif mm_page_type contains 'customers'
+    assign mm_nav_current = 'account'
+  elsif mm_page_type == 'page'
+    if page.handle == 'wishlist' or page.handle == 'wish-list'
+      assign mm_nav_current = 'wishlist'
+    endif
+  endif
+  if mm_nav_current == blank and request.path contains '/account'
+    assign mm_nav_current = 'account'
+  endif
+-%}
 <div class="halo-sticky-toolbar-mobile">
     <div class="bottom-bar">
         <ul class="bottom-bar--list">
@@ -49,14 +78,33 @@
                         assign show_toolbar_item = false
                       endunless
                     endif
+                    assign mm_toolbar_key = ''
+                    if action_icon == 'search'
+                      assign mm_toolbar_key = 'search'
+                    elsif action_icon == 'cart'
+                      assign mm_toolbar_key = 'cart'
+                    elsif action_icon == 'wishlist'
+                      assign mm_toolbar_key = 'wishlist'
+                    elsif action_icon == 'account'
+                      assign mm_toolbar_key = 'account'
+                    elsif link == routes.root_url or link == '/' or text == 'Home' or text == 'მთავარი'
+                      assign mm_toolbar_key = 'home'
+                    elsif link contains '/collections' or text == 'Collection' or text == 'კატეგორიები'
+                      assign mm_toolbar_key = 'categories'
+                    endif
+                    assign mm_toolbar_active = false
+                    if mm_toolbar_key != blank and mm_toolbar_key == mm_nav_current
+                      assign mm_toolbar_active = true
+                    endif
                 -%}
                 {%- if show_toolbar_item and icon != blank or show_toolbar_item and text != blank -%}
-                    <li class="list-item{% if action_icon == 'account' %}{% unless shop.customer_accounts_enabled %} customer_accounts_disable{% endunless %}{% endif %}{% if action_icon == 'wishlist' or action_icon == 'cart' %} list-item--badge{% endif %}{% if action_icon == 'search' %} list-item--search{% endif %}" style="--font-size: {{ font_size }}; --font-weight: {{ font_weight }}; --icon-size: {{ icon_size }}">
+                    <li class="list-item{% if action_icon == 'account' %}{% unless shop.customer_accounts_enabled %} customer_accounts_disable{% endunless %}{% endif %}{% if action_icon == 'wishlist' or action_icon == 'cart' %} list-item--badge{% endif %}{% if action_icon == 'search' %} list-item--search{% endif %}{% if mm_toolbar_active %} is-mm-nav-active{% endif %}" data-mm-toolbar="{{ mm_toolbar_key }}" style="--font-size: {{ font_size }}; --font-weight: {{ font_weight }}; --icon-size: {{ icon_size }}">
                         {%- if action_icon == 'search' -%}
                           {%- comment -%} MM-010: same #mm-search-panel as header (not legacy #Search-In-Modal-Sidebar) {%- endcomment -%}
                           <button
                             type="button"
-                            class="mm-toolbar-search"
+                            class="mm-toolbar-search{% if mm_toolbar_active %} is-mm-nav-active{% endif %}"
+                            data-mm-toolbar="search"
                             data-mm-search-open
                             aria-haspopup="dialog"
                             aria-controls="mm-search-panel"
@@ -74,7 +122,8 @@
                           {%- comment -%} MM-014: native button opens #halo-cart-sidebar (Enter/Space) {%- endcomment -%}
                           <button
                             type="button"
-                            class="mm-toolbar-cart"
+                            class="mm-toolbar-cart{% if mm_toolbar_active %} is-mm-nav-active{% endif %}"
+                            data-mm-toolbar="cart"
                             data-cart-sidebar
                             aria-haspopup="dialog"
                             aria-controls="halo-cart-sidebar"
@@ -99,18 +148,35 @@
                             <span class="visually-hidden" data-mm-cart-count-label>{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
                           </button>
                         {%- else -%}
+                        {%- liquid
+                          assign mm_link_class = ''
+                          if action_icon == 'wishlist' and mm_wishlist_url != blank
+                            assign mm_link_class = 'list-item-wishlist'
+                          elsif action_icon == 'cart'
+                            assign mm_link_class = 'list-item-cart'
+                          endif
+                          if mm_toolbar_active
+                            if mm_link_class != blank
+                              assign mm_link_class = mm_link_class | append: ' is-mm-nav-active'
+                            else
+                              assign mm_link_class = 'is-mm-nav-active'
+                            endif
+                          endif
+                        -%}
                         <a
                           {%- if text != blank %} aria-label="{{ text | escape }}"{% endif -%}
+                          {%- if mm_toolbar_key != blank %} data-mm-toolbar="{{ mm_toolbar_key }}"{% endif -%}
+                          {%- if mm_link_class != blank %} class="{{ mm_link_class }}"{% endif -%}
+                          {%- if mm_toolbar_active %} aria-current="page"{% endif -%}
                           {%- if action_icon == 'wishlist' and mm_wishlist_url != blank -%}
                             href="{{ mm_wishlist_url }}"
-                            class="list-item-wishlist"
                           {%- elsif action_icon == 'account' -%}
                             {%- unless is_contained %} href="{{ routes.account_login_url }}"{% endunless -%}
                             {%- if is_contained %} role="link" aria-disabled="true" data-open-auth-sidebar{% endif -%}
                           {%- elsif link != blank -%}
                             href="{{ link }}"
                           {%- elsif action_icon == 'cart' -%}
-                            href="{{ routes.cart_url }}" class="list-item-cart"
+                            href="{{ routes.cart_url }}"
                           {%- elsif block.type == 'content' -%}
                             role="link" aria-disabled="true" data-bar-content
                           {%- else -%}
