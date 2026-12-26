@@ -39,7 +39,11 @@
   endif
 -%}
 
-<{% if section.settings.sticky_header_type != 'none' %}sticky-header-mobile data-sticky-type="{{ section.settings.sticky_header_type }}"{% else %}div{% endif %} class="header-mobile mm-float-header{{sticky_header}}{{header_transparent}}" style="--bg-color: {% if section.settings.gradient != blank %}{{ section.settings.gradient }}{% else %}{{ section.settings.background }}{% endif %}; --p-top: {{ section.settings.padding_top }}px; --p-bottom: {{ section.settings.padding_bottom }}px; --color-transparent: {{section.settings.transparent_color}}; --color-border-transparent: {{section.settings.transparent_border_color}};">
+{%- if section.settings.sticky_header_type != 'none' -%}
+<sticky-header-mobile data-sticky-type="{{ section.settings.sticky_header_type }}" class="header-mobile mm-float-header{{ sticky_header }}{{ header_transparent }}" style="--bg-color: {% if section.settings.gradient != blank %}{{ section.settings.gradient }}{% else %}{{ section.settings.background }}{% endif %}; --p-top: {{ section.settings.padding_top }}px; --p-bottom: {{ section.settings.padding_bottom }}px; --color-transparent: {{ section.settings.transparent_color }}; --color-border-transparent: {{ section.settings.transparent_border_color }};">
+{%- else -%}
+<div class="header-mobile mm-float-header{{ sticky_header }}{{ header_transparent }}" style="--bg-color: {% if section.settings.gradient != blank %}{{ section.settings.gradient }}{% else %}{{ section.settings.background }}{% endif %}; --p-top: {{ section.settings.padding_top }}px; --p-bottom: {{ section.settings.padding_bottom }}px; --color-transparent: {{ section.settings.transparent_color }}; --color-border-transparent: {{ section.settings.transparent_border_color }};">
+{%- endif -%}
     <div class="container">
         <div class="header-mobile__wrapper header-mobile--wrapper mm-float-header__capsule">
             <div class="header-mobile__item header-mobile__item--logo">
@@ -125,7 +129,11 @@
             </div>
         </div>
     </div>
-</{% if section.settings.sticky_header_type != 'none' %}sticky-header-mobile{% else %}div{% endif %}>
+{%- if section.settings.sticky_header_type != 'none' -%}
+</sticky-header-mobile>
+{%- else -%}
+</div>
+{%- endif -%}
 
 {% javascript %}
     class StickyHeaderMobile extends HTMLElement {
