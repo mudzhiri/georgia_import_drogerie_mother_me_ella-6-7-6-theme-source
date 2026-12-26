@@ -207,6 +207,11 @@
         displayed: idx,
         target: idx,
         pending: false,
+        fadingTo: null,
+        fadeIncoming: null,
+        fadeOutgoing: null,
+        swipeGen: 0,
+        swipeTimer: 0,
         manual: gallery.getAttribute('data-mm-gallery-manual') === '1',
       };
     }
@@ -225,29 +230,67 @@
     });
   }
 
-  function clearSwipeBlockLater(gallery) {
-    window.setTimeout(function () {
-      gallery.removeAttribute('data-mm-swipe-block');
-    }, 450);
+  function srcKey(src) {
+    return String(src || '').split('?')[0];
   }
 
-  function reconcileGallery(gallery, images) {
+  function layerShows(img, item) {
+    if (!img || !item || !item.src) return false;
+    var src = srcKey(img.getAttribute('src') || img.currentSrc);
+    var want = srcKey(item.src);
+    return !!(src && want && (src.indexOf(want) !== -1 || want.indexOf(src) !== -1));
+  }
+
+  function armSwipeBlock(gallery) {
+    var state = galleryState(gallery);
+    state.swipeGen += 1;
+    var gen = state.swipeGen;
+    gallery.setAttribute('data-mm-swipe-block', '1');
+    if (state.swipeTimer) window.clearTimeout(state.swipeTimer);
+    state.swipeTimer = window.setTimeout(function () {
+      var current = galleryState(gallery);
+      if (current.swipeGen !== gen) return;
+      gallery.removeAttribute('data-mm-swipe-block');
+      current.swipeTimer = 0;
+    }, 500);
+  }
+
+  function restoreCommitted(gallery, images) {
     var state = galleryState(gallery);
     var layers = ensureLayers(gallery);
-    if (!layers) return;
+    if (!layers || !images || !images[state.displayed]) return;
     clearFading(gallery);
-    var active = [];
+    var item = images[state.displayed];
+    var keep = null;
     galleryLayers(gallery).forEach(function (img) {
-      if (img.classList.contains('is-active')) active.push(img);
+      if (!keep && layerShows(img, item)) keep = img;
     });
-    var keep = active[0] || galleryImageEl(gallery) || layers.base;
-    var item = images && images[state.displayed];
+    if (!keep) {
+      keep = layers.base;
+      applyImage(keep, item, layers.base);
+    }
     galleryLayers(gallery).forEach(function (img) {
-      setLayerA11y(img, img === keep, img === keep && item ? item.alt : '');
+      setLayerA11y(img, img === keep, img === keep ? item.alt : '');
     });
-    if (images) syncChrome(gallery, state.displayed, images, false);
+    syncChrome(gallery, state.displayed, images, false);
     state.pending = false;
     state.target = state.displayed;
+    state.fadingTo = null;
+    state.fadeIncoming = null;
+    state.fadeOutgoing = null;
+  }
+
+  function settleInterrupted(gallery, images) {
+    var state = galleryState(gallery);
+    if (state.fadeTimer) {
+      window.clearTimeout(state.fadeTimer);
+      state.fadeTimer = 0;
+    }
+    if (state.fadingTo != null && images && images[state.fadingTo] && state.fadeIncoming && state.fadeOutgoing) {
+      finishSwap(gallery, state.fadeIncoming, state.fadeOutgoing, images[state.fadingTo], state.fadingTo, images, false);
+      return;
+    }
+    restoreCommitted(gallery, images);
   }
 
   function galleryLayers(gallery) {
@@ -376,8 +419,11 @@
     state.target = idx;
     state.pending = false;
     state.fadeTimer = 0;
+    state.fadingTo = null;
+    state.fadeIncoming = null;
+    state.fadeOutgoing = null;
     syncChrome(gallery, idx, images, announce);
-    reconcileGallery(gallery, images);
+    restoreCommitted(gallery, images);
   }
 
   function setGalleryIndex(gallery, nextIndex, opts) {
@@ -394,17 +440,20 @@
       gallery.setAttribute('data-mm-gallery-manual', '1');
     }
 
+    settleInterrupted(gallery, images);
+    layers = ensureLayers(gallery);
+    if (!layers) return;
     state.target = idx;
 
     if (idx === state.displayed && !opts.force && !state.pending) {
+      restoreCommitted(gallery, images);
       syncChrome(gallery, idx, images, !!opts.manual);
       return;
     }
     if (idx === state.displayed && opts.force && !state.pending) {
       var showing = galleryImageEl(gallery);
-      var want = images[idx] && images[idx].src;
-      if (showing && want && (showing.getAttribute('src') || '').indexOf(want.split('?')[0]) !== -1) {
-        reconcileGallery(gallery, images);
+      if (showing && layerShows(showing, images[idx])) {
+        restoreCommitted(gallery, images);
         syncChrome(gallery, idx, images, !!opts.manual);
         return;
       }
@@ -412,12 +461,6 @@
 
     var req = ++state.req;
     state.pending = true;
-    if (state.fadeTimer) {
-      window.clearTimeout(state.fadeTimer);
-      state.fadeTimer = 0;
-    }
-    clearFading(gallery);
-
     var item = images[idx];
     var template = layers.active || layers.base;
 
@@ -434,6 +477,9 @@
       outgoing.classList.add('is-fading');
       incoming.setAttribute('aria-hidden', 'true');
       incoming.setAttribute('alt', '');
+      state.fadingTo = idx;
+      state.fadeIncoming = incoming;
+      state.fadeOutgoing = outgoing;
       syncChrome(gallery, idx, images, !!opts.manual);
 
       var instant = !!(opts.instant || reduceMotion.matches);
@@ -452,12 +498,9 @@
           finishSwap(gallery, incoming, outgoing, item, idx, images, false);
         }, SWITCH_MS);
       }
-
-      if (opts.blockClick) clearSwipeBlockLater(gallery);
     }).catch(function () {
       if (req !== state.req) return;
-      reconcileGallery(gallery, images);
-      if (opts.blockClick) clearSwipeBlockLater(gallery);
+      restoreCommitted(gallery, images);
     });
   }
 
@@ -484,11 +527,7 @@
     if (state.manual || gallery.getAttribute('data-mm-gallery-manual') === '1') return;
     state.req += 1;
     state.pending = false;
-    if (state.fadeTimer) {
-      window.clearTimeout(state.fadeTimer);
-      state.fadeTimer = 0;
-    }
-    clearFading(gallery);
+    settleInterrupted(gallery, parseImages(gallery));
     setGalleryIndex(gallery, 0, { hover: true, force: true });
   }
 
@@ -552,9 +591,15 @@
     swipe.gallery = null;
     swipe.locked = null;
     if (!wasH || Math.abs(dx) < SWIPE_MIN) return;
-    gallery.setAttribute('data-mm-swipe-block', '1');
+    armSwipeBlock(gallery);
     var cur = requestedIndex(gallery);
     setGalleryIndex(gallery, dx < 0 ? cur + 1 : cur - 1, { blockClick: true, manual: true });
+  }
+
+  function onTouchCancel() {
+    swipe.active = false;
+    swipe.gallery = null;
+    swipe.locked = null;
   }
 
   /* Wishlist/share: owned by mm-wishlist.js / mm-share.js (avoid double listeners). */
@@ -585,6 +630,7 @@
     document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
     document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
+    document.addEventListener('touchcancel', onTouchCancel, { passive: true, capture: true });
     document.addEventListener('error', onImageError, true);
     document.addEventListener('shopify:section:load', refreshAfterDomChange);
     document.addEventListener('mm:collection:updated', refreshAfterDomChange);
