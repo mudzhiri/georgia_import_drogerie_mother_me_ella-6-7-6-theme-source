@@ -47,9 +47,10 @@
   <div
     class="mm-product-card__media-wrap mm-card-media{% if mm_image_count > 1 %} mm-card-media--multi{% endif %}"
     {% if mm_image_count > 1 %}
+      {%- capture mm_gallery_payload -%}{% render 'mm-card-gallery-data', product: product %}{%- endcapture -%}
       data-mm-card-gallery
       data-mm-gallery-index="0"
-      data-mm-images='{% render 'mm-card-gallery-data', product: product %}'
+      data-mm-images="{{ mm_gallery_payload | strip | escape }}"
     {% endif %}
   >
     <a
