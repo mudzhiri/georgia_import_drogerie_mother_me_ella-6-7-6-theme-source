@@ -230,6 +230,7 @@
     "previous_slide": "წინა სლაიდი",
     "loading": "იტვირთება...",
     "menu": "მენიუ",
+    "menu_close": "მენიუს დახურვა",
     "search": "ძებნა",
     "submenu_expand": "{{ title }} — ქვემენიუს გახსნა",
     "submenu_collapse": "{{ title }} — ქვემენიუს დახურვა",
