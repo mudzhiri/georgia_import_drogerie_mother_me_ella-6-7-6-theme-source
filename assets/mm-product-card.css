@@ -12,6 +12,8 @@
   --mm-card-price-size: var(--mm-font-size-body, 16px);
   --mm-card-ease: ease-out;
   --mm-card-duration: 200ms;
+  --mm-card-switch: 280ms;
+  --mm-card-switch-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
@@ -75,18 +77,32 @@
   object-fit: contain;
   object-position: center center;
   transform: translate(-50%, -50%);
-  transition: opacity var(--mm-card-duration) var(--mm-card-ease);
+  transition: opacity var(--mm-card-switch) var(--mm-card-switch-ease);
+}
+
+.mm-card-media--multi .mm-card-media__layer {
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mm-card-media--multi .mm-card-media__layer.is-active {
+  z-index: 1;
+  opacity: 1;
+}
+
+.mm-card-media--multi .mm-card-media__layer.is-fading {
+  z-index: 1;
+}
+
+.mm-card-media--multi .mm-card-media__layer--swap:not([src]) {
+  visibility: hidden;
 }
 
 /* Kill Ella hover-swap when MM gallery is active */
-.mm-collection-card .mm-card-media.mm-card-media--multi.media--hover-effect .card-media img + img,
-.mm-collection-card .mm-card-media--multi .card-media img + img {
+.mm-collection-card .mm-card-media.mm-card-media--multi.media--hover-effect .card-media img + img:not(.mm-card-media__layer),
+.mm-collection-card .mm-card-media--multi .card-media img + img:not(.mm-card-media__layer) {
   display: none !important;
-}
-
-.mm-collection-card .mm-card-media--multi:hover img:first-of-type,
-.mm-collection-card .mm-card-media--multi:hover .card-media img:first-child {
-  opacity: 1 !important;
 }
 
 /* —— Wishlist + share stack (top-right on media) —— */
@@ -644,7 +660,8 @@
 }
 
 .mm-product-card--sold-out .mm-product-card__image,
-.mm-product-card--sold-out .mm-card-media__image {
+.mm-product-card--sold-out .mm-card-media__image,
+.mm-product-card--sold-out .mm-card-media__layer.is-active {
   opacity: 0.55;
 }
 
@@ -653,7 +670,8 @@
   .mm-card-share,
   .mm-card-media__nav,
   .mm-card-atc__btn,
-  .mm-product-card .mm-card-media__image {
+  .mm-product-card .mm-card-media__image,
+  .mm-card-media--multi .mm-card-media__layer {
     transition: none !important;
     animation: none !important;
   }

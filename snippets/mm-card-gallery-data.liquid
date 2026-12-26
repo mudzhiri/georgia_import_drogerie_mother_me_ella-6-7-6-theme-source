@@ -1,6 +1,7 @@
 {%- comment -%}
-  Outputs a JSON array of product image URLs (width 800) for card gallery JS.
-  Skips video / model / external_video. Accepts: product
+  JSON gallery payload for MM product-card Photo Switch.
+  Each item: src, srcset, alt. Skips video / model / external_video.
+  Accepts: product
 {%- endcomment -%}
 {%- capture mm_gallery_json -%}
 [
@@ -8,7 +9,17 @@
 {%- for media in product.media -%}
   {%- if media.media_type == 'image' -%}
     {%- unless mm_first -%},{%- endunless -%}
-    {{ media | image_url: width: 800 | json }}
+    {%- capture mm_gallery_alt -%}
+      {%- render 'mm-product-image-alt', image: media, product: product -%}
+    {%- endcapture -%}
+    {%- capture mm_gallery_srcset -%}
+      {{- media | image_url: width: 160 }} 160w, {{ media | image_url: width: 240 }} 240w, {{ media | image_url: width: 320 }} 320w, {{ media | image_url: width: 400 }} 400w, {{ media | image_url: width: 600 }} 600w, {{ media | image_url: width: 800 }} 800w
+    {%- endcapture -%}
+    {
+      "src": {{ media | image_url: width: 800 | json }},
+      "srcset": {{ mm_gallery_srcset | strip | json }},
+      "alt": {{ mm_gallery_alt | strip | json }}
+    }
     {%- assign mm_first = false -%}
   {%- endif -%}
 {%- endfor -%}

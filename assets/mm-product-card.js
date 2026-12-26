@@ -176,19 +176,41 @@
     addToCart(form, btn);
   }
 
-  /* —— Gallery —— */
+  /* —— Gallery / Photo Switch —— */
+  var SWITCH_MS = 280;
+  var fineHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   function parseImages(gallery) {
     try {
       var raw = gallery.getAttribute('data-mm-images');
       var list = JSON.parse(raw || '[]');
-      return Array.isArray(list) ? list.filter(Boolean) : [];
+      if (!Array.isArray(list)) return [];
+      return list.map(function (item) {
+        if (!item) return null;
+        if (typeof item === 'string') return { src: item, srcset: '', alt: '' };
+        if (item.src) return { src: item.src, srcset: item.srcset || '', alt: item.alt || '' };
+        return null;
+      }).filter(Boolean);
     } catch (e) {
       return [];
     }
   }
 
+  function galleryState(gallery) {
+    if (!gallery._mmPhoto) {
+      gallery._mmPhoto = { req: 0, hover: false, fadeTimer: 0 };
+    }
+    return gallery._mmPhoto;
+  }
+
+  function galleryLayers(gallery) {
+    return gallery.querySelectorAll('img.mm-card-media__layer');
+  }
+
   function galleryImageEl(gallery) {
     return (
+      gallery.querySelector('img.mm-card-media__layer.is-active') ||
       gallery.querySelector('.mm-card-media__image') ||
       gallery.querySelector('.mm-product-card__image') ||
       gallery.querySelector('img')
@@ -207,36 +229,192 @@
     }
   }
 
-  function setGalleryIndex(gallery, nextIndex, opts) {
-    var images = parseImages(gallery);
-    if (images.length < 2) return;
-    var idx = ((nextIndex % images.length) + images.length) % images.length;
-    var img = galleryImageEl(gallery);
-    if (!img) return;
-
+  function syncChrome(gallery, idx, images, announce) {
     gallery.setAttribute('data-mm-gallery-index', String(idx));
-    img.setAttribute('src', images[idx]);
-    img.removeAttribute('srcset');
-    img.removeAttribute('data-src');
-    img.removeAttribute('data-srcset');
-    img.classList.remove('lazyload', 'lazyloading');
-    img.classList.add('lazyloaded');
-
     ensureDots(gallery, images.length);
     var dots = gallery.querySelectorAll('[data-mm-gallery-dots] .mm-card-media__dot');
     dots.forEach(function (dot, i) {
       dot.classList.toggle('is-active', i === idx);
     });
-
+    if (!announce) return;
     var status = gallery.querySelector('[data-mm-gallery-status]');
     if (status) status.textContent = (idx + 1) + ' / ' + images.length;
+  }
 
-    if (opts && opts.blockClick) {
-      gallery.setAttribute('data-mm-swipe-block', '1');
-      window.setTimeout(function () {
-        gallery.removeAttribute('data-mm-swipe-block');
-      }, 350);
+  function applyImage(img, item, template) {
+    if (!img || !item) return;
+    img.setAttribute('src', item.src);
+    if (item.srcset) img.setAttribute('srcset', item.srcset);
+    else img.removeAttribute('srcset');
+    if (template && template.getAttribute('sizes')) {
+      img.setAttribute('sizes', template.getAttribute('sizes'));
     }
+    img.removeAttribute('data-src');
+    img.removeAttribute('data-srcset');
+    img.classList.remove('lazyload', 'lazyloading');
+    img.classList.add('lazyloaded');
+    if (item.alt) img.setAttribute('alt', item.alt);
+  }
+
+  function setLayerA11y(img, active, alt) {
+    if (!img) return;
+    if (active) {
+      img.classList.add('is-active');
+      img.removeAttribute('aria-hidden');
+      if (alt) img.setAttribute('alt', alt);
+    } else {
+      img.classList.remove('is-active');
+      img.setAttribute('aria-hidden', 'true');
+      img.setAttribute('alt', '');
+    }
+  }
+
+  function ensureLayers(gallery) {
+    var base = galleryImageEl(gallery);
+    if (!base) return null;
+    base.classList.add('mm-card-media__image', 'mm-card-media__layer', 'is-active');
+    var swap = gallery.querySelector('img.mm-card-media__layer--swap');
+    if (!swap) {
+      swap = document.createElement('img');
+      swap.className = 'mm-card-media__image mm-product-card__image mm-card-media__layer mm-card-media__layer--swap';
+      swap.setAttribute('alt', '');
+      swap.setAttribute('aria-hidden', 'true');
+      swap.setAttribute('decoding', 'async');
+      swap.setAttribute('loading', 'lazy');
+      swap.setAttribute('draggable', 'false');
+      if (base.getAttribute('width')) swap.setAttribute('width', base.getAttribute('width'));
+      if (base.getAttribute('height')) swap.setAttribute('height', base.getAttribute('height'));
+      if (base.parentNode) base.parentNode.insertBefore(swap, base.nextSibling);
+    }
+    return { base: base, swap: swap, active: galleryImageEl(gallery) };
+  }
+
+  function loadGalleryImage(item, template) {
+    return new Promise(function (resolve, reject) {
+      if (!item || !item.src) {
+        reject(new Error('missing'));
+        return;
+      }
+      var probe = new Image();
+      if (item.srcset) probe.srcset = item.srcset;
+      if (template && template.getAttribute('sizes')) probe.sizes = template.getAttribute('sizes');
+      probe.onload = function () {
+        if (typeof probe.decode === 'function') {
+          probe.decode().then(function () { resolve(item); }).catch(function () { resolve(item); });
+        } else {
+          resolve(item);
+        }
+      };
+      probe.onerror = function () { reject(new Error('load')); };
+      probe.src = item.src;
+    });
+  }
+
+  function finishSwap(gallery, incoming, outgoing, item, idx, images, announce) {
+    incoming.classList.remove('is-fading');
+    outgoing.classList.remove('is-fading');
+    setLayerA11y(incoming, true, item.alt);
+    setLayerA11y(outgoing, false, '');
+    syncChrome(gallery, idx, images, announce);
+  }
+
+  function setGalleryIndex(gallery, nextIndex, opts) {
+    opts = opts || {};
+    var images = parseImages(gallery);
+    if (images.length < 2) return;
+    var idx = ((nextIndex % images.length) + images.length) % images.length;
+    var current = parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
+    var state = galleryState(gallery);
+    var layers = ensureLayers(gallery);
+    if (!layers) return;
+
+    if (opts.manual) gallery.setAttribute('data-mm-gallery-manual', '1');
+    if (idx === current && !opts.force) {
+      syncChrome(gallery, idx, images, !!opts.manual);
+      return;
+    }
+    if (idx === current && opts.force) {
+      var showing = galleryImageEl(gallery);
+      var want = images[idx] && images[idx].src;
+      if (showing && want && (showing.getAttribute('src') || '').indexOf(want.split('?')[0]) !== -1) {
+        syncChrome(gallery, idx, images, !!opts.manual);
+        return;
+      }
+    }
+
+    var req = ++state.req;
+    var item = images[idx];
+    var template = layers.active || layers.base;
+
+    loadGalleryImage(item, template).then(function () {
+      if (req !== state.req) return;
+      layers = ensureLayers(gallery);
+      if (!layers) return;
+      var outgoing = layers.active || layers.base;
+      var incoming = outgoing === layers.swap ? layers.base : layers.swap;
+      if (galleryLayers(gallery).length > 2) return;
+
+      applyImage(incoming, item, template);
+      incoming.classList.add('is-fading');
+      outgoing.classList.add('is-fading');
+      incoming.setAttribute('aria-hidden', 'true');
+      incoming.setAttribute('alt', '');
+      syncChrome(gallery, idx, images, !!opts.manual);
+
+      var instant = !!(opts.instant || reduceMotion.matches);
+      if (instant) {
+        incoming.classList.add('is-active');
+        outgoing.classList.remove('is-active');
+        finishSwap(gallery, incoming, outgoing, item, idx, images, false);
+      } else {
+        incoming.classList.remove('is-active');
+        void incoming.offsetWidth;
+        incoming.classList.add('is-active');
+        outgoing.classList.remove('is-active');
+        if (state.fadeTimer) window.clearTimeout(state.fadeTimer);
+        state.fadeTimer = window.setTimeout(function () {
+          if (req !== state.req) return;
+          finishSwap(gallery, incoming, outgoing, item, idx, images, false);
+        }, SWITCH_MS);
+      }
+
+      if (opts.blockClick) {
+        gallery.setAttribute('data-mm-swipe-block', '1');
+        window.setTimeout(function () {
+          gallery.removeAttribute('data-mm-swipe-block');
+        }, 350);
+      }
+    }).catch(function () {
+      if (req !== state.req) return;
+    });
+  }
+
+  function canHoverSwitch(gallery) {
+    return fineHover.matches && gallery.getAttribute('data-mm-gallery-manual') !== '1';
+  }
+
+  function onGalleryPointerOver(event) {
+    var gallery = event.target.closest('[data-mm-card-gallery]');
+    if (!gallery || !canHoverSwitch(gallery)) return;
+    if (event.relatedTarget && gallery.contains(event.relatedTarget)) return;
+    galleryState(gallery).hover = true;
+    setGalleryIndex(gallery, 1, { hover: true });
+  }
+
+  function onGalleryPointerOut(event) {
+    var gallery = event.target.closest('[data-mm-card-gallery]');
+    if (!gallery) return;
+    if (event.relatedTarget && gallery.contains(event.relatedTarget)) return;
+    var state = galleryState(gallery);
+    if (!state.hover) return;
+    state.hover = false;
+    state.req += 1;
+    if (state.fadeTimer) {
+      window.clearTimeout(state.fadeTimer);
+      state.fadeTimer = 0;
+    }
+    if (gallery.getAttribute('data-mm-gallery-manual') === '1') return;
+    setGalleryIndex(gallery, 0, { hover: true, force: true });
   }
 
   function onGalleryClick(event) {
@@ -248,7 +426,7 @@
     event.preventDefault();
     event.stopPropagation();
     var cur = parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
-    setGalleryIndex(gallery, prev ? cur - 1 : cur + 1);
+    setGalleryIndex(gallery, prev ? cur - 1 : cur + 1, { manual: true });
   }
 
   function onMediaLinkClick(event) {
@@ -300,7 +478,7 @@
     swipe.locked = null;
     if (!wasH || Math.abs(dx) < SWIPE_MIN) return;
     var cur = parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
-    setGalleryIndex(gallery, dx < 0 ? cur + 1 : cur - 1, { blockClick: true });
+    setGalleryIndex(gallery, dx < 0 ? cur + 1 : cur - 1, { blockClick: true, manual: true });
   }
 
   /* Wishlist/share: owned by mm-wishlist.js / mm-share.js (avoid double listeners). */
@@ -326,6 +504,8 @@
     document.addEventListener('submit', onSubmit, true);
     document.addEventListener('click', onGalleryClick, true);
     document.addEventListener('click', onMediaLinkClick, true);
+    document.addEventListener('mouseover', onGalleryPointerOver, true);
+    document.addEventListener('mouseout', onGalleryPointerOut, true);
     document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
     document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
