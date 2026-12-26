@@ -216,7 +216,11 @@
         endif
     endif
 -%}
-<{% if section.settings.sticky_header_type != 'none' %}sticky-header data-sticky-type="{{ section.settings.sticky_header_type }}"{% else %}div{% endif %} class="header-navigation-wrapper{{sticky_header}}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
+{%- if section.settings.sticky_header_type != 'none' -%}
+<sticky-header data-sticky-type="{{ section.settings.sticky_header_type }}" class="header-navigation-wrapper{{ sticky_header }}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
+{%- else -%}
+<div class="header-navigation-wrapper{{ sticky_header }}"{% if settings.enable_following_cursor and settings.following_cursor_style == 'default' %} no-effect-cursor{% endif %}>
+{%- endif -%}
 <div class="header-navigation header-nav-hamburger{{header_transparent}}{% if section.settings.header_layout_style == 'style_1'%} header-nav-hamburger--style1 header-nav-hamburger--menu_center{% else %} header-nav-hamburger--style2{% endif %}">
     <div class="container container-{{ section.settings.container }} d-flex flex-jc-between flex-align-center p-static o-unset{% if section.settings.sticky_header_width == 'full' %} sticky-container-full{% endif %}">
         {%- for block in section.blocks -%}
@@ -279,7 +283,7 @@
                             </div>
                         {%- endif -%}
                     {% elsif settings.enable_currencies %}
-                    {{ "jquery.currencies.min.js" | asset_url | script_tag }}
+                    <script src="{{ 'jquery.currencies.min.js' | asset_url }}" defer></script>
                     {%- endif -%}
                 {%- endif -%}
 
@@ -365,14 +369,7 @@
                                     {%- if block.settings.icons_layout == 'text' -%}
                                         <span class="text__icon modal__toggle-open icon icon-search">{{ 'general.search.title' | t }}</span>
                                     {%- else -%}
-                                        {%- case block.settings.search_icon -%}
-                                            {%-  when '1' -%}
-                                                {% render 'icon-search', class: 'modal__toggle-open icon icon-search', width: width_icons_pls_2, stroke: stroke, icon_custom: icon_search_custom %}
-                                            {%-  when '2' -%}
-                                                {% render 'icon-search-06', class: 'stroke-icon modal__toggle-open icon icon-search', width: width_icons_pls_2, stroke: stroke, icon_custom: icon_search_custom %}
-                                            {%-  when '3' -%}
-                                                {% render 'icon-search-05', class: 'modal__toggle-open icon icon-search', width: width_icons, stroke: stroke, icon_custom: icon_search_custom %}
-                                        {%- endcase -%}
+                                        {% render 'mm-icon', name: 'search', class: 'modal__toggle-open icon icon-search' %}
                                     {%- endif -%}
                                 </summary>
                                 <div class="search-modal modal__content{% if settings.show_quick_search %} quickSearch{% endif %}" role="dialog" aria-modal="true" aria-label="{{ 'general.search.search' | t }}">
@@ -437,16 +434,7 @@
                                             {{ customer | avatar }}
                                         </account-icon>
                                     {%- else -%}
-                                        {%- case block.settings.customer_icon -%}
-                                            {%-  when '2' -%}
-                                                {% render 'icon-account-2', class: 'icon m-lr-auto', width: width_icons, height: height_icons, stroke: stroke %}
-                                            {%-  when '3' -%}
-                                                {% render 'icon-account-3', class: 'icon m-lr-auto', width: width_icons, height: height_icons, stroke: stroke %}
-                                            {%-  when '4' -%}
-                                                {% render 'icon-account', class: 'icon m-lr-auto', width: width_icons_pls_5, stroke: stroke %}
-                                            {%-  when '5' -%}
-                                                {% render 'icon-account-6', class: 'icon m-lr-auto', width: width_icons, height: height_icons, stroke: stroke %}
-                                        {%- endcase -%}
+                                        {% render 'mm-icon', name: 'account', class: 'icon m-lr-auto' %}
                                     {%- endif -%}
                                     <span class="visually-hidden">{{ 'accessibility.account' | t }}</span>
                                 {%- endif -%}
@@ -462,12 +450,7 @@
                             {%- if block.settings.icons_layout == 'text' -%}
                                 <span class="text__icon icon">{{ 'wishlist.general.text_icon' | t }}{% if block.settings.show_wishlist_number %}(<span class="text" aria-hidden="true" data-wishlist-count></span>){% endif %}</span>
                             {%- else -%}
-                                {%- case block.settings.wishlist_icon -%}
-                                    {%-  when '1' -%}
-                                        {% render 'icon-heart-2', class: 'm-lr-auto', width: width_icons, stroke: stroke, height: height_icons %}
-                                    {%-  when '2' -%}
-                                        {% render 'icon-heart-3', class: 'm-lr-auto', width: width_icons_pls_1, stroke: stroke %}
-                                {%- endcase -%}
+                                {% render 'mm-icon', name: 'wishlist', class: 'm-lr-auto' %}
                                 <span class="visually-hidden">{{ 'wishlist.general.wishlist' | t }}</span>
                                 {%- if block.settings.show_wishlist_number -%}
                                     <div class="wishlist-count-bubble"><span class="text" aria-hidden="true" data-wishlist-count></span><span class="visually-hidden">{{ 'wishlist.general.wishlist' | t }}</span></div>
@@ -481,30 +464,7 @@
                         {%- if block.settings.icons_layout == 'text' -%}
                             <div class="text__icon icon">{{ 'general.cart.my_cart' | t }} (<span class="text" aria-hidden="true" data-cart-count>{{ cart.item_count }}</span>) </div>
                         {%- else -%}
-                            {%- case block.settings.cart_icon -%}
-                                {%-  when '1' -%}
-                                    {% render 'icon-cart', class: 'm-lr-auto', width: width_icons_pls_2, stroke: stroke %}
-                                {%-  when '2' -%}
-                                    {% render 'icon-cart-05', class: 'm-lr-auto', width: width_icons, stroke: stroke %}
-                                {%-  when '3' -%}
-                                    {% render 'icon-cart-02', class: 'm-lr-auto', width: width_icons, stroke: stroke %}
-                                {%-  when '4' -%}
-                                    {% render 'icon-cart-06', class: 'stroke-icon', width: width_icons, stroke: stroke %}
-                                {%-  when '5' -%}
-                                    {% render 'icon-cart-04', class: 'stroke-icon', width: width_icons, stroke: stroke %}
-                                {%-  when '6' -%}
-                                    {% render 'icon-cart-03', class: 'stroke-icon', width: width_icons, stroke: stroke %}
-                                {%-  when '8' -%}
-                                    {% render 'icon-cart-09', class: 'stroke-icon', width: width_icons, stroke: stroke %}
-                                {%-  when '9' -%}
-                                    {% render 'icon-cart-11', class: 'stroke-icon', width: width_icons, stroke: stroke %}
-                                {%-  when '7' -%}
-                                    {% render 'icon-cart-07', class: 'm-lr-auto', width: width_icons_pls_2, stroke: stroke %}
-                                {%-  when '10' -%}
-                                    {% render 'icon-cart-12', class: 'm-lr-auto', width: width_icons %}
-                                {%-  when '11' -%}
-                                    {% render 'icon-cart-14', class: 'm-lr-auto', width: width_icons %}
-                            {%- endcase -%}
+                            {% render 'mm-icon', name: 'cart', class: 'm-lr-auto' %}
                             <span class="visually-hidden">{{ 'accessibility.cart' | t }}</span>
                             {% if block.settings.show_cart_number %}
                             <div class="cart-count-bubble{% if block.settings.cart_icon == '7' %} cart-count-bubble-07{% endif %}{% if cart.item_count == 0 %} is-empty{% endif %}"{% if cart.item_count == 0 %} hidden{% endif %}>
@@ -537,7 +497,11 @@
     {%- endfor -%}
     </div>
 </div>
-</{% if section.settings.sticky_header_type != 'none' %}sticky-header{% else %}div{% endif %}>
+{%- if section.settings.sticky_header_type != 'none' -%}
+</sticky-header>
+{%- else -%}
+</div>
+{%- endif -%}
 
 {%- if header_icons -%}
     {%- if settings.enable_multilang_shopify or settings.enable_currencies -%}
