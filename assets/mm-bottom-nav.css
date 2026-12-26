@@ -1,0 +1,128 @@
+/* MOTHER & ME — MOT-002 animated bottom navigation.
+   Extends the existing halo-sticky-toolbar-mobile; does not replace it. */
+
+@media screen and (max-width: 1024px) {
+  .halo-sticky-toolbar-mobile {
+    --mm-bn-primary: var(--mm-primary, #214d43);
+    --mm-bn-icon: #303832;
+    --mm-bn-active-surface: #e2eee6;
+    --mm-bn-bg: var(--mm-surface, #ffffff);
+    --mm-bn-press: 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    --mm-bn-active: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    background: var(--mm-bn-bg);
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > a,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-cart {
+    position: relative;
+    isolation: isolate;
+    color: var(--mm-bn-icon);
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > a > .icon,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search > .icon,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-cart > .icon {
+    position: relative;
+    z-index: 1;
+    color: var(--mm-bn-icon) !important;
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::before,
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--mm-bn-active), transform var(--mm-bn-active);
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::before {
+    inset: -8px -10px -6px;
+    border-radius: 999px;
+    background: var(--mm-bn-active-surface);
+    z-index: -1;
+    transform: scale(0.92);
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::after {
+    left: 50%;
+    bottom: -7px;
+    width: 12px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--mm-bn-primary);
+    transform: translateX(-50%) scaleX(0.6);
+  }
+
+  .halo-sticky-toolbar-mobile span.icon svg,
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon svg {
+    fill: currentColor !important;
+    color: inherit;
+    transform: scale(1) !important;
+    transform-origin: center center;
+    transition: transform var(--mm-bn-press);
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > a:active .icon svg,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search:active .icon svg,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-cart:active .icon svg {
+    transform: scale(0.94) !important;
+  }
+
+  .halo-sticky-toolbar-mobile .list-item.is-mm-nav-active > a,
+  .halo-sticky-toolbar-mobile .list-item.is-mm-nav-active > .mm-toolbar-search,
+  .halo-sticky-toolbar-mobile .list-item.is-mm-nav-active > .mm-toolbar-cart,
+  .halo-sticky-toolbar-mobile .is-mm-nav-active {
+    color: var(--mm-bn-primary);
+  }
+
+  .halo-sticky-toolbar-mobile .list-item.is-mm-nav-active .icon,
+  .halo-sticky-toolbar-mobile .is-mm-nav-active .icon {
+    color: var(--mm-bn-primary) !important;
+  }
+
+  .halo-sticky-toolbar-mobile .list-item.is-mm-nav-active .icon::before,
+  .halo-sticky-toolbar-mobile .is-mm-nav-active .icon::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .halo-sticky-toolbar-mobile .list-item.is-mm-nav-active .icon::after,
+  .halo-sticky-toolbar-mobile .is-mm-nav-active .icon::after {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1);
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > a:focus-visible,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search:focus-visible,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-cart:focus-visible {
+    outline: 2px solid var(--mm-bn-primary);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::before,
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::after,
+  .halo-sticky-toolbar-mobile span.icon svg,
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon svg {
+    transition: none !important;
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::before {
+    transform: none;
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list .icon::after {
+    transform: translateX(-50%);
+  }
+
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > a:active .icon svg,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-search:active .icon svg,
+  .halo-sticky-toolbar-mobile .bottom-bar--list li > .mm-toolbar-cart:active .icon svg {
+    transform: none !important;
+  }
+}
