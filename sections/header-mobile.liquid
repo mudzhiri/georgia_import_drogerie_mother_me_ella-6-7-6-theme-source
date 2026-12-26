@@ -11,182 +11,118 @@
     endif
 -%}
 
-<{% if section.settings.sticky_header_type != 'none' %}sticky-header-mobile data-sticky-type="{{ section.settings.sticky_header_type }}"{% else %}div{% endif %} class="header-mobile{{sticky_header}}{{header_transparent}}" style="--bg-color: {% if section.settings.gradient != blank %}{{ section.settings.gradient }}{% else %}{{ section.settings.background }}{% endif %}; --p-top: {{ section.settings.padding_top }}px; --p-bottom: {{ section.settings.padding_bottom }}px; --color-transparent: {{section.settings.transparent_color}}; --color-border-transparent: {{section.settings.transparent_border_color}};">
+{%- liquid
+  assign mm_logo_block = section.blocks | where: 'type', 'logo' | first
+  assign mm_cart_block = section.blocks | where: 'type', 'cart' | first
+  assign mm_menu_block = section.blocks | where: 'type', 'menu' | first
+  assign mm_logo_width = 130
+  assign mm_logo_alt = shop.name
+  if mm_logo_block != blank
+    if mm_logo_block.settings.logo_width_mobile != blank
+      assign mm_logo_width = mm_logo_block.settings.logo_width_mobile
+    endif
+    if mm_logo_block.settings.logo_text != blank
+      assign mm_logo_alt = mm_logo_block.settings.logo_text
+    endif
+  endif
+  assign mm_show_cart_count = true
+  if mm_cart_block != blank and mm_cart_block.settings.show_cart_count_bubble == false
+    assign mm_show_cart_count = false
+  endif
+  assign mm_account_url = routes.account_login_url
+  if customer
+    assign mm_account_url = routes.account_url
+  endif
+  assign mm_account_contained = false
+  if routes.account_login_url contains '/account/login'
+    assign mm_account_contained = true
+  endif
+-%}
+
+<{% if section.settings.sticky_header_type != 'none' %}sticky-header-mobile data-sticky-type="{{ section.settings.sticky_header_type }}"{% else %}div{% endif %} class="header-mobile mm-float-header{{sticky_header}}{{header_transparent}}" style="--bg-color: {% if section.settings.gradient != blank %}{{ section.settings.gradient }}{% else %}{{ section.settings.background }}{% endif %}; --p-top: {{ section.settings.padding_top }}px; --p-bottom: {{ section.settings.padding_bottom }}px; --color-transparent: {{section.settings.transparent_color}}; --color-border-transparent: {{section.settings.transparent_border_color}};">
     <div class="container">
-        <div class="header-mobile__wrapper header-mobile--wrapper">
-            {%- for block in section.blocks -%}
-                <div class="header-mobile__item header-mobile__item--{{ block.type }}"{% if block.type == 'logo' %} style="--alignment: {{ block.settings.alignment }};"{% endif %}>
-                    {%- case block.type -%}
-                        {%-  when 'menu' -%}
-                            <div class="header-mobile--icon item__mobile--hamburger" style="--i-color: {{ block.settings.color }};">
-                                <button type="button" class="mobileMenu-toggle" data-mobile-menu aria-label="{{ 'general.common.menu' | t }}" aria-controls="navigation-mobile" aria-expanded="false"><span class="mobileMenu-toggle__Icon"></span></button>
-                            </div>
-                            <style>.nav-menu-tab{background: {{ block.settings.menu_tab_bg }};}</style>
-                        {%-  when 'search' -%}
-                            <details-modal class="header__iconItem header__search{% if block.settings.popup_action %} show-popup-rtl{% endif %}" style="--i-color: {{ block.settings.color }}">
-                                <details>
-                                    <summary class="header__icon header__icon--search header__icon--summary link link--text focus-inset modal__toggle" aria-haspopup="dialog" aria-label="{{ 'general.search.search' | t }}" data-search-mobile>
-                                        <span>
-                                            {% if block.settings.icon == '1' %}
-                                            {% render 'icon-search', class: 'modal__toggle-open icon icon-search w-24 h-24' %}
-                                            {% else %}
-                                            {% render 'icon-search-01', class: 'modal__toggle-open icon icon-search w-24 h-24' %}
-                                            {% endif %}
-                                            {% render 'icon-close', class: 'modal__toggle-close icon icon-close w-24 h-24' %}
-                                        </span>
-                                    </summary>
-                                </details>
-                            </details-modal>
-                            {% render 'mm-language-switcher', id_suffix: 'mobile' %}
-                        {%-  when 'logo' -%}
-                            <div class="header-mobile--icon" style="--logo-font-size: {{ block.settings.logo_font_size }}px; --logo-font-weight: {{ block.settings.logo_font_weight }}; --logo-color: {{ block.settings.logo_color }}">
-                                {%- if menu_tab.size > 0 -%}
-                                    {% assign page_handle = page.handle %}
-                                    <div class="header__heading header__heading--item">
-                                        {%- for block in menu_tab -%}
-                                            {%- liquid
-                                                assign multi_page_handle = pages[block.settings.link].handle
-                                                assign multi_page_url = pages[block.settings.link].url
-                                                assign class = 'header__heading-link focus-inset'
-            
-                                                if template.suffix contains 'landing'
-                                                    if page_handle == multi_page_handle
-                                                        assign class = 'header__heading-link focus-inset is-active'
-                                                    endif
-                                                else
-                                                    if forloop.first
-                                                        assign class = 'header__heading-link focus-inset is-active'
-                                                    endif
-                                                endif
-            
-                                                if multi_page_url != blank
-                                                    assign url = multi_page_url
-                                                else
-                                                    assign url = routes.root_url
-                                                endif
-                                            -%}
-            
-                                            <a href="{{ url }}" class="{{ class }} header__heading-logo 1" style="--width-logo-mb: {{ block.settings.logo_width_mobile | append: 'px'}};" aria-label="{{ block.settings.logo_text | default: shop.name | escape }}">
-                                                {%- liquid
-                                                  assign mm_logo_alt = block.settings.logo_text | default: shop.name
-                                                  assign mm_logo_width = block.settings.logo_width_mobile | default: 130
-                                                -%}
-                                                {% render 'mm-logo-mark',
-                                                  width: mm_logo_width,
-                                                  alt: mm_logo_alt,
-                                                  class: 'header__heading-logo motion-reduce',
-                                                  loading: 'eager'
-                                                %}
-                                            </a>
-                                        {%- endfor -%}
-                                    </div>
-                                {% else %}
-                                    <a href="{{ routes.root_url }}" class="header__heading-link focus-inset 2" data-logo-width="{{ block.settings.logo_width_mobile }}" style="--width-logo-mb: {{ block.settings.logo_width_mobile | append: 'px'}};" aria-label="{{ block.settings.logo_text | default: shop.name | escape }}">
-                                        {%- liquid
-                                          assign mm_logo_alt = block.settings.logo_text | default: shop.name
-                                          assign mm_logo_width = block.settings.logo_width_mobile | default: 130
-                                        -%}
-                                        {% render 'mm-logo-mark',
-                                          width: mm_logo_width,
-                                          alt: mm_logo_alt,
-                                          class: 'header__heading-logo logo__main motion-reduce',
-                                          loading: 'eager'
-                                        %}
-                                    </a>
-                                {% endif %}
-                            </div>
-                        {%-  when 'customer' -%}
-                            <div class="header-mobile--icon" style="--i-color: {{ block.settings.color }}">
-                                {%- if shop.customer_accounts_enabled -%}
-                                {% if routes.account_login_url contains '/account/login' %}
-                                    {% assign is_contained = true %}
-                                {% else %}
-                                    {% assign is_contained = false %}
-                                {% endif %}
-                                <a href="{{ routes.account_login_url }}" class="header__icon header__icon--account{% if  block.settings.icon == '2' %} header__icon--account-2{% endif %} link link--text focus-inset" aria-label="{{ 'accessibility.account' | t }}"{% if is_contained %} data-open-auth-sidebar{% endif %}>
-                                    {%- if customer and customer.has_avatar? -%}
-                                        <account-icon>
-                                            {{ customer | avatar }}
-                                        </account-icon>
-                                    {%- else -%}
-                                        {%- case block.settings.icon -%}
-                                            {%-  when '1' -%}
-                                                {% render 'icon-account-2' %}
-                                            {%-  when '2' -%}
-                                                {% render 'icon-account-3' %}
-                                            {%-  when '3' -%}
-                                                {% render 'icon-account', class: 'user-circle' %}
-                                            {%-  when '4' -%}
-                                                {% render 'icon-account-4' %}
-                                            {%-  when '5' -%}
-                                                {% render 'icon-account-5', class: 'user-circle' %}
-                                        {%- endcase -%}
-                                    {%- endif -%}
-                                    <span class="visually-hidden">{{ 'accessibility.account' | t }}</span>
-                                </a>
-                                {%- endif -%}
-                            </div>
-                        {%-  when 'cart' -%}
-                            <div class="header-mobile--icon" style="--i-color: {{ block.settings.color }}; --color-bubble: {{ block.settings.color_bubble }}; --bg-bubble: {{ block.settings.bg_bubble }}">
-                                {%- if settings.show_quick_cart -%}
-                                <button type="button" class="header__icon header__icon--cart link link--text focus-inset cart-icon-bubble" aria-label="{{ 'accessibility.cart' | t }}" data-cart-sidebar aria-haspopup="dialog" aria-controls="halo-cart-sidebar" aria-expanded="false">
-                                {%- else -%}
-                                <a href="{{ routes.cart_url }}" class="header__icon header__icon--cart link link--text focus-inset cart-icon-bubble" aria-label="{{ 'accessibility.cart' | t }}">
-                                {%- endif -%}
-                                    {%- case block.settings.icon -%}
-                                        {%-  when '1' -%}
-                                            {% render 'icon-cart-05' %}
-                                        {%-  when '2' -%}
-                                            {% render 'icon-cart-02' %}
-                                        {%-  when '3' -%}
-                                            {% render 'icon-cart-06' %}
-                                        {%-  when '8' -%}
-                                            {% render 'icon-cart-12' %}
-                                        {%-  when '4' -%}
-                                            {% render 'icon-cart-04' %}
-                                        {%-  when '5' -%}
-                                            {% render 'icon-cart-03' %}
-                                        {%-  when '7' -%}
-                                            {% render 'icon-cart-09' %}
-                                        {%-  when '6' -%}
-                                            {% render 'icon-cart-07', class: 'shopping-basket' %}
-                                        {%-  when '9' -%}
-                                            {% render 'icon-cart-13' %}
-                                        {%-  when '10' -%}
-                                            {% render 'icon-cart-14' %}
-                                    {%- endcase -%}
-                                    <span class="visually-hidden">{{ 'accessibility.cart' | t }}</span>
-                                    {% if block.settings.show_cart_count_bubble %}
-                                    <div class="cart-count-bubble{% if cart.item_count == 0 %} is-empty{% endif %}"{% if cart.item_count == 0 %} hidden{% endif %}>
-                                        <span class="text" aria-hidden="true" data-cart-count>{%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}{{ 'sections.cart.item_99' | t }}{%- endif -%}</span>
-                                        <span class="visually-hidden">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
-                                    </div>
-                                    {% endif %}
-                                {%- if settings.show_quick_cart -%}</button>{%- else -%}</a>{%- endif -%}
-                            </div>
-                        {%-  when 'wishlist' -%}
-                            {%- capture mm_wishlist_url -%}{% render 'mm-wishlist-url' %}{%- endcapture -%}
-                            {%- assign mm_wishlist_url = mm_wishlist_url | strip -%}
-                            {%- if mm_wishlist_url == blank -%}
-                              {%- assign mm_wishlist_url = pages['wish-list'].url | default: pages['wishlist'].url | default: '' | strip -%}
-                            {%- endif -%}
-                            {%- if mm_wishlist_url == blank -%}
-                              {%- assign mm_wishlist_url = routes.root_url | append: 'pages/wishlist' -%}
-                            {%- endif -%}
-                            <div class="header-mobile--icon" style="--i-color: {{ block.settings.color | default: '#214d43' }};--wishlist-bg-item: {{ block.settings.wishlist_bg_item | default: '#214d43' }}; --wishlist-color-item: {{ block.settings.wishlist_color_item | default: '#ffffff' }}">
-                                <a href="{{ mm_wishlist_url }}" class="header__icon header__icon--wishlist link link--text focus-inset" aria-label="{{ 'wishlist.general.title' | t | escape }}">
-                                    {% render 'icon-heart-2', class: 'icon icon-wishlist', width: 24, height: 24 %}
-                                    <span class="visually-hidden">
-                                        {{ 'wishlist.general.title' | t }}
-                                    </span>
-                                    {%- if block.settings.show_wishlist_number -%}
-                                        <div class="wishlist-count-bubble" hidden><span class="text" aria-hidden="true" data-wishlist-count>0</span><span class="visually-hidden">{{ 'wishlist.general.wishlist' | t }}</span></div>
-                                    {%- endif -%}
-                                </a>
-                            </div>
-                    {%- endcase -%}
+        <div class="header-mobile__wrapper header-mobile--wrapper mm-float-header__capsule">
+            <div class="header-mobile__item header-mobile__item--logo">
+                <div class="header-mobile--icon">
+                    <a href="{{ routes.root_url }}" class="header__heading-link focus-inset" data-logo-width="{{ mm_logo_width }}" style="--width-logo-mb: {{ mm_logo_width | append: 'px' }};" aria-label="{{ mm_logo_alt | escape }}">
+                        {% render 'mm-logo-mark',
+                          width: mm_logo_width,
+                          alt: mm_logo_alt,
+                          class: 'header__heading-logo logo__main motion-reduce',
+                          loading: 'eager'
+                        %}
+                    </a>
                 </div>
-            {%- endfor -%}
+            </div>
+
+            <div class="mm-float-header__actions">
+                <div class="header-mobile__item header-mobile__item--search">
+                    <button
+                      type="button"
+                      class="header__icon header__icon--search mm-float-header__btn link link--text focus-inset"
+                      data-search-mobile
+                      data-mm-search-open
+                      aria-haspopup="dialog"
+                      aria-controls="mm-search-panel"
+                      aria-expanded="false"
+                      aria-label="{{ 'general.search.search' | t }}"
+                    >
+                        {% render 'icon-search', class: 'icon icon-search w-24 h-24' %}
+                    </button>
+                </div>
+
+                {%- if shop.customer_accounts_enabled -%}
+                <div class="header-mobile__item header-mobile__item--customer">
+                    <div class="header-mobile--icon">
+                        <a
+                          href="{{ mm_account_url }}"
+                          class="header__icon header__icon--account mm-float-header__btn link link--text focus-inset"
+                          aria-label="{{ 'customer.my_account' | t }}"
+                          {% if mm_account_contained and customer == blank %}data-open-auth-sidebar{% endif %}
+                        >
+                            {%- if customer and customer.has_avatar? -%}
+                                <account-icon>
+                                    {{ customer | avatar }}
+                                </account-icon>
+                            {%- else -%}
+                                {% render 'icon-account-2' %}
+                            {%- endif -%}
+                            <span class="visually-hidden">{{ 'customer.my_account' | t }}</span>
+                        </a>
+                    </div>
+                </div>
+                {%- endif -%}
+
+                <div class="header-mobile__item header-mobile__item--cart">
+                    <div class="header-mobile--icon">
+                        {%- if settings.show_quick_cart -%}
+                        <button type="button" class="header__icon header__icon--cart mm-float-header__btn link link--text focus-inset cart-icon-bubble" aria-label="{{ 'accessibility.cart' | t }}" data-cart-sidebar aria-haspopup="dialog" aria-controls="halo-cart-sidebar" aria-expanded="false">
+                        {%- else -%}
+                        <a href="{{ routes.cart_url }}" class="header__icon header__icon--cart mm-float-header__btn link link--text focus-inset cart-icon-bubble" aria-label="{{ 'accessibility.cart' | t }}">
+                        {%- endif -%}
+                            {% render 'icon-cart-03' %}
+                            <span class="visually-hidden">{{ 'accessibility.cart' | t }}</span>
+                            {%- if mm_show_cart_count -%}
+                            <div class="cart-count-bubble{% if cart.item_count == 0 %} is-empty{% endif %}"{% if cart.item_count == 0 %} hidden{% endif %}>
+                                <span class="text" aria-hidden="true" data-cart-count>{%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}{{ 'sections.cart.item_99' | t }}{%- endif -%}</span>
+                                <span class="visually-hidden">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
+                            </div>
+                            {%- endif -%}
+                        {%- if settings.show_quick_cart -%}</button>{%- else -%}</a>{%- endif -%}
+                    </div>
+                </div>
+
+                <div class="header-mobile__item header-mobile__item--menu">
+                    <div class="header-mobile--icon item__mobile--hamburger">
+                        <button type="button" class="mobileMenu-toggle mm-float-header__btn" data-mobile-menu aria-label="{{ 'general.common.menu' | t }}" aria-controls="navigation-mobile" aria-expanded="false">
+                            <span class="mobileMenu-toggle__Icon" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                    {%- if mm_menu_block != blank -%}
+                    <style>.nav-menu-tab{background: {{ mm_menu_block.settings.menu_tab_bg }};}</style>
+                    {%- endif -%}
+                </div>
+            </div>
         </div>
     </div>
 </{% if section.settings.sticky_header_type != 'none' %}sticky-header-mobile{% else %}div{% endif %}>

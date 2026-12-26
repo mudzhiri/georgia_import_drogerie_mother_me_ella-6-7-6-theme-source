@@ -304,7 +304,7 @@
     }
     const closeBtns = document.querySelectorAll('#navigation-mobile [data-menu-close-sidebar]');
     closeBtns.forEach((el) => {
-      if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'დახურვა');
+      if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'მენიუს დახურვა');
     });
     watchDrawerMenu();
     enhanceMobileToggles();
