@@ -199,9 +199,55 @@
 
   function galleryState(gallery) {
     if (!gallery._mmPhoto) {
-      gallery._mmPhoto = { req: 0, hover: false, fadeTimer: 0 };
+      var idx = parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
+      gallery._mmPhoto = {
+        req: 0,
+        hover: false,
+        fadeTimer: 0,
+        displayed: idx,
+        target: idx,
+        pending: false,
+        manual: gallery.getAttribute('data-mm-gallery-manual') === '1',
+      };
     }
     return gallery._mmPhoto;
+  }
+
+  function requestedIndex(gallery) {
+    var state = galleryState(gallery);
+    if (typeof state.target === 'number' && !isNaN(state.target)) return state.target;
+    return parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
+  }
+
+  function clearFading(gallery) {
+    galleryLayers(gallery).forEach(function (img) {
+      img.classList.remove('is-fading');
+    });
+  }
+
+  function clearSwipeBlockLater(gallery) {
+    window.setTimeout(function () {
+      gallery.removeAttribute('data-mm-swipe-block');
+    }, 450);
+  }
+
+  function reconcileGallery(gallery, images) {
+    var state = galleryState(gallery);
+    var layers = ensureLayers(gallery);
+    if (!layers) return;
+    clearFading(gallery);
+    var active = [];
+    galleryLayers(gallery).forEach(function (img) {
+      if (img.classList.contains('is-active')) active.push(img);
+    });
+    var keep = active[0] || galleryImageEl(gallery) || layers.base;
+    var item = images && images[state.displayed];
+    galleryLayers(gallery).forEach(function (img) {
+      setLayerA11y(img, img === keep, img === keep && item ? item.alt : '');
+    });
+    if (images) syncChrome(gallery, state.displayed, images, false);
+    state.pending = false;
+    state.target = state.displayed;
   }
 
   function galleryLayers(gallery) {
@@ -321,11 +367,17 @@
   }
 
   function finishSwap(gallery, incoming, outgoing, item, idx, images, announce) {
+    var state = galleryState(gallery);
     incoming.classList.remove('is-fading');
     outgoing.classList.remove('is-fading');
     setLayerA11y(incoming, true, item.alt);
     setLayerA11y(outgoing, false, '');
+    state.displayed = idx;
+    state.target = idx;
+    state.pending = false;
+    state.fadeTimer = 0;
     syncChrome(gallery, idx, images, announce);
+    reconcileGallery(gallery, images);
   }
 
   function setGalleryIndex(gallery, nextIndex, opts) {
@@ -333,26 +385,39 @@
     var images = parseImages(gallery);
     if (images.length < 2) return;
     var idx = ((nextIndex % images.length) + images.length) % images.length;
-    var current = parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
     var state = galleryState(gallery);
     var layers = ensureLayers(gallery);
     if (!layers) return;
 
-    if (opts.manual) gallery.setAttribute('data-mm-gallery-manual', '1');
-    if (idx === current && !opts.force) {
+    if (opts.manual) {
+      state.manual = true;
+      gallery.setAttribute('data-mm-gallery-manual', '1');
+    }
+
+    state.target = idx;
+
+    if (idx === state.displayed && !opts.force && !state.pending) {
       syncChrome(gallery, idx, images, !!opts.manual);
       return;
     }
-    if (idx === current && opts.force) {
+    if (idx === state.displayed && opts.force && !state.pending) {
       var showing = galleryImageEl(gallery);
       var want = images[idx] && images[idx].src;
       if (showing && want && (showing.getAttribute('src') || '').indexOf(want.split('?')[0]) !== -1) {
+        reconcileGallery(gallery, images);
         syncChrome(gallery, idx, images, !!opts.manual);
         return;
       }
     }
 
     var req = ++state.req;
+    state.pending = true;
+    if (state.fadeTimer) {
+      window.clearTimeout(state.fadeTimer);
+      state.fadeTimer = 0;
+    }
+    clearFading(gallery);
+
     var item = images[idx];
     var template = layers.active || layers.base;
 
@@ -388,19 +453,17 @@
         }, SWITCH_MS);
       }
 
-      if (opts.blockClick) {
-        gallery.setAttribute('data-mm-swipe-block', '1');
-        window.setTimeout(function () {
-          gallery.removeAttribute('data-mm-swipe-block');
-        }, 350);
-      }
+      if (opts.blockClick) clearSwipeBlockLater(gallery);
     }).catch(function () {
       if (req !== state.req) return;
+      reconcileGallery(gallery, images);
+      if (opts.blockClick) clearSwipeBlockLater(gallery);
     });
   }
 
   function canHoverSwitch(gallery) {
-    return fineHover.matches && gallery.getAttribute('data-mm-gallery-manual') !== '1';
+    var state = galleryState(gallery);
+    return fineHover.matches && !state.manual && gallery.getAttribute('data-mm-gallery-manual') !== '1';
   }
 
   function onGalleryPointerOver(event) {
@@ -418,12 +481,14 @@
     var state = galleryState(gallery);
     if (!state.hover) return;
     state.hover = false;
+    if (state.manual || gallery.getAttribute('data-mm-gallery-manual') === '1') return;
     state.req += 1;
+    state.pending = false;
     if (state.fadeTimer) {
       window.clearTimeout(state.fadeTimer);
       state.fadeTimer = 0;
     }
-    if (gallery.getAttribute('data-mm-gallery-manual') === '1') return;
+    clearFading(gallery);
     setGalleryIndex(gallery, 0, { hover: true, force: true });
   }
 
@@ -435,7 +500,7 @@
     if (!gallery) return;
     event.preventDefault();
     event.stopPropagation();
-    var cur = parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
+    var cur = requestedIndex(gallery);
     setGalleryIndex(gallery, prev ? cur - 1 : cur + 1, { manual: true });
   }
 
@@ -487,7 +552,8 @@
     swipe.gallery = null;
     swipe.locked = null;
     if (!wasH || Math.abs(dx) < SWIPE_MIN) return;
-    var cur = parseInt(gallery.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
+    gallery.setAttribute('data-mm-swipe-block', '1');
+    var cur = requestedIndex(gallery);
     setGalleryIndex(gallery, dx < 0 ? cur + 1 : cur - 1, { blockClick: true, manual: true });
   }
 
