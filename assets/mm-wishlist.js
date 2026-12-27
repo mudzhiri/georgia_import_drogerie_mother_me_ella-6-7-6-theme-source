@@ -97,6 +97,7 @@
     document.querySelectorAll('[data-wishlist][data-wishlist-handle]').forEach(function (btn) {
       var handle = btn.getAttribute('data-wishlist-handle');
       var on = list.indexOf(handle) !== -1;
+      if (!on) stopHeartbeat(btn);
       btn.classList.toggle('wishlist-added', on);
       var pressed = on ? 'true' : 'false';
       if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed);
