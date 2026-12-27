@@ -14,6 +14,9 @@
   --mm-card-duration: 200ms;
   --mm-card-switch: 280ms;
   --mm-card-switch-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mm-card-zoom: 1.06;
+  --mm-card-zoom-duration: 320ms;
+  --mm-card-zoom-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
@@ -76,8 +79,27 @@
   margin: 0;
   object-fit: contain;
   object-position: center center;
-  transform: translate(-50%, -50%);
-  transition: opacity var(--mm-card-switch) var(--mm-card-switch-ease);
+  transform: translate(-50%, -50%) scale(1);
+  transform-origin: center center;
+  transition:
+    opacity var(--mm-card-switch) var(--mm-card-switch-ease),
+    transform var(--mm-card-zoom-duration) var(--mm-card-zoom-ease);
+}
+
+/*
+ * Keep centering and zoom in one transform so hover scale cannot
+ * replace translate(-50%, -50%).
+ */
+@media (hover: hover) and (pointer: fine) {
+  .mm-product-card .mm-card-media:hover .mm-card-media__image,
+  .mm-product-card .mm-card-media:hover .mm-product-card__image,
+  .mm-collection-card .mm-card-media:hover > img,
+  .mm-collection-card .mm-card-media:hover .mm-card-media__layer,
+  /* Beat later search-grid centering: .mm-search-page … .card-media > img */
+  .mm-search-page .productListing.productGrid .mm-collection-card .mm-card-media:hover > img,
+  .mm-search-page .productListing.productGrid .mm-collection-card .mm-card-media:hover .mm-card-media__layer {
+    transform: translate(-50%, -50%) scale(var(--mm-card-zoom));
+  }
 }
 
 .mm-card-media--multi .mm-card-media__layer {
@@ -688,8 +710,17 @@
   .mm-card-media__nav,
   .mm-card-atc__btn,
   .mm-product-card .mm-card-media__image,
+  .mm-product-card .mm-product-card__image,
+  .mm-collection-card .mm-card-media > img,
   .mm-card-media--multi .mm-card-media__layer {
     transition: none !important;
     animation: none !important;
+  }
+
+  .mm-product-card .mm-card-media__image,
+  .mm-product-card .mm-product-card__image,
+  .mm-collection-card .mm-card-media > img,
+  .mm-card-media--multi .mm-card-media__layer {
+    transform: translate(-50%, -50%) scale(1) !important;
   }
 }
