@@ -3,18 +3,23 @@
 
   @param {string} name - home, search, categories, account, wishlist, cart, menu, close, arrow
   @param {string} [class] - extra class names
+  @param {boolean} [filled] - filled wishlist heart for saved state
 {% enddoc %}
 {%- liquid
   assign mm_icon_name = name | default: '' | strip
   assign mm_icon_class = class | default: '' | strip
+  assign mm_icon_filled = false
+  if filled and mm_icon_name == 'wishlist'
+    assign mm_icon_filled = true
+  endif
 -%}
 {%- if mm_icon_name != blank -%}
 <svg
   xmlns="http://www.w3.org/2000/svg"
   viewBox="0 0 24 24"
-  class="mm-icon mm-icon--{{ mm_icon_name }}{% if mm_icon_class != blank %} {{ mm_icon_class }}{% endif %}"
-  fill="none"
-  stroke="currentColor"
+  class="mm-icon mm-icon--{{ mm_icon_name }}{% if mm_icon_filled %} mm-icon--filled{% endif %}{% if mm_icon_class != blank %} {{ mm_icon_class }}{% endif %}"
+  fill="{% if mm_icon_filled %}currentColor{% else %}none{% endif %}"
+  stroke="{% if mm_icon_filled %}none{% else %}currentColor{% endif %}"
   stroke-width="1.8"
   stroke-linecap="round"
   stroke-linejoin="round"

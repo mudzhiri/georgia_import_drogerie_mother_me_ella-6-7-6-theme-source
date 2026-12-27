@@ -7,6 +7,7 @@
   'use strict';
 
   var STORAGE_KEY = 'wishlistItem';
+  var HEARTBEAT_MS = 420;
   var syncTimer = null;
   var wishlistDomObserver = null;
 
@@ -117,6 +118,38 @@
         else bubble.setAttribute('hidden', '');
       }
     });
+  }
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function nextBeatToken(btn) {
+    var token = String(Number(btn.getAttribute('data-mm-wl-beat') || '0') + 1);
+    btn.setAttribute('data-mm-wl-beat', token);
+    return token;
+  }
+
+  function stopHeartbeat(btn) {
+    if (!btn) return;
+    nextBeatToken(btn);
+    btn.classList.remove('is-animating');
+  }
+
+  function startHeartbeat(btn) {
+    if (!btn) return;
+    if (prefersReducedMotion()) {
+      stopHeartbeat(btn);
+      return;
+    }
+    var token = nextBeatToken(btn);
+    btn.classList.remove('is-animating');
+    void btn.offsetWidth;
+    btn.classList.add('is-animating');
+    window.setTimeout(function () {
+      if (btn.getAttribute('data-mm-wl-beat') !== token) return;
+      btn.classList.remove('is-animating');
+    }, HEARTBEAT_MS);
   }
 
   function scheduleSync() {
@@ -331,6 +364,7 @@
 
     if (!writeList(list)) {
       /* Storage blocked — do not pretend success */
+      stopHeartbeat(btn);
       syncButtons(getList());
       return;
     }
@@ -338,14 +372,12 @@
     syncButtons(list);
 
     if (adding) {
-      btn.classList.add('is-animating');
-      window.setTimeout(function () {
-        btn.classList.remove('is-animating');
-      }, 280);
+      startHeartbeat(btn);
       document.dispatchEvent(
         new CustomEvent('addwishlistitem', { detail: { handle: handle }, bubbles: true })
       );
     } else {
+      stopHeartbeat(btn);
       var card = document.querySelector('[data-wishlist-added="wishlist-' + id + '"]');
       if (card) {
         var product = card.closest ? card.closest('.product') : null;
