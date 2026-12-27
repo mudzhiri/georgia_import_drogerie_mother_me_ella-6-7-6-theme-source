@@ -42,6 +42,12 @@ svg.mm-icon polyline {
   stroke-linejoin: inherit;
 }
 
+svg.mm-icon.mm-icon--filled,
+svg.mm-icon.mm-icon--filled path {
+  fill: currentColor !important;
+  stroke: none !important;
+}
+
 /* Beat existing header/toolbar fill: currentColor !important without global SVG rewrites */
 .header-mobile.mm-float-header svg.mm-icon,
 .header-mobile.mm-float-header .header__icon svg.mm-icon,

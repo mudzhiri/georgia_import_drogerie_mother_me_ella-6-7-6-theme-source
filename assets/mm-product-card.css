@@ -221,11 +221,25 @@
 }
 
 .mm-card-wishlist__icon .icon-wishlist,
-.mm-card-wishlist__icon svg {
+.mm-card-wishlist__icon svg,
+.mm-card-wishlist__icon svg.mm-icon {
   width: 20px;
   height: 20px;
+}
+
+.mm-card-wishlist__icon--outline svg.icon-wishlist {
   fill: currentColor;
   stroke: transparent;
+}
+
+.mm-card-wishlist__icon--outline svg.mm-icon,
+.mm-card-wishlist__icon--outline svg.mm-icon path {
+  fill: none !important;
+  stroke: currentColor !important;
+}
+
+.mm-card-wishlist__icon {
+  transform-origin: center center;
 }
 
 /* Beat theme `.icon { stroke: transparent }` — share glyph is stroke-only */
@@ -253,8 +267,8 @@
 
 /* In wishlist: clear filled state (button + solid heart) so customers see it stuck */
 .mm-card-wishlist.wishlist-added {
-  background: var(--mm-card-green);
-  border-color: var(--mm-card-green);
+  background: #214d43;
+  border-color: #214d43;
   color: #faf8f4;
   box-shadow: 0 1px 6px rgba(33, 77, 67, 0.18);
 }
@@ -276,16 +290,12 @@
 }
 
 .mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled .icon-wishlist,
-.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled svg {
-  fill: currentColor !important;
-  stroke: transparent !important;
-  color: #faf8f4;
-}
-
-.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled .icon-wishlist path,
-.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled svg path {
-  fill: currentColor !important;
+.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled svg,
+.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled svg.mm-icon,
+.mm-card-wishlist.wishlist-added .mm-card-wishlist__icon--filled svg.mm-icon path {
+  fill: #faf8f4 !important;
   stroke: none !important;
+  color: #faf8f4;
 }
 
 .mm-card-share.is-copied {
@@ -294,14 +304,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mm-card-wishlist.is-animating {
-    animation: mm-card-wishlist-pop 280ms var(--mm-card-ease);
+  .mm-card-wishlist.is-animating .mm-card-wishlist__icon--filled {
+    animation: mm-wishlist-heart-beat 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-@keyframes mm-card-wishlist-pop {
+@keyframes mm-wishlist-heart-beat {
   0% { transform: scale(1); }
-  40% { transform: scale(1.12); }
+  28% { transform: scale(1.2); }
+  50% { transform: scale(0.96); }
+  72% { transform: scale(1.09); }
   100% { transform: scale(1); }
 }
 
