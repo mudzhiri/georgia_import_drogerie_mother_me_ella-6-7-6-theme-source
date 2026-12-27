@@ -440,6 +440,10 @@
       gallery.setAttribute('data-mm-gallery-manual', '1');
     }
 
+    /* Every valid selection invalidates older loads, even when returning
+       to the already visible image or finishing through an early return. */
+    var req = ++state.req;
+
     settleInterrupted(gallery, images);
     layers = ensureLayers(gallery);
     if (!layers) return;
@@ -459,7 +463,6 @@
       }
     }
 
-    var req = ++state.req;
     state.pending = true;
     var item = images[idx];
     var template = layers.active || layers.base;
