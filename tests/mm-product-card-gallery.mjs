@@ -20,6 +20,7 @@ const LOCAL_JS = process.env.MM_GALLERY_JS
   ? fs.readFileSync(path.resolve(ROOT, process.env.MM_GALLERY_JS), 'utf8')
   : '';
 const DELAY_MS = Number(process.env.MM_IMAGE_DELAY_MS || 550);
+const SUITE = process.env.MM_SUITE || 'all';
 const CHROME = process.env.MM_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 function loadPuppeteer() {
@@ -47,7 +48,7 @@ function isCdnImage(url) {
   return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url) && url.includes('/cdn/shop/');
 }
 
-async function open(browser, { path = '/', width = 1440, delay = false, reduced = false, failNeedle = '' } = {}) {
+async function open(browser, { path = '/', width = 1440, delay = false, reduced = false, failNeedle = '', count = 3 } = {}) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message || e)));
@@ -71,12 +72,18 @@ async function open(browser, { path = '/', width = 1440, delay = false, reduced 
       return;
     }
     const extra = Object.keys(control.delayNeedles).find((needle) => needle && url.includes(needle));
+    const later = (ms) => {
+      setTimeout(() => {
+        if (control.failNeedle && url.includes(control.failNeedle)) req.abort().catch(() => {});
+        else req.continue().catch(() => {});
+      }, ms);
+    };
     if (extra) {
-      setTimeout(() => req.continue().catch(() => {}), control.delayNeedles[extra]);
+      later(control.delayNeedles[extra]);
       return;
     }
     if (control.delay && isCdnImage(url)) {
-      setTimeout(() => req.continue().catch(() => {}), DELAY_MS);
+      later(DELAY_MS);
       return;
     }
     req.continue().catch(() => {});
@@ -84,21 +91,30 @@ async function open(browser, { path = '/', width = 1440, delay = false, reduced 
   await page.goto(pageUrl(path), { waitUntil: 'networkidle2', timeout: 55000 });
   await sleep(700);
   control.delay = delay;
-  const handle = await page.evaluateHandle(() => {
-    return [...document.querySelectorAll('[data-mm-card-gallery]')].find((g) => {
+  const handle = await page.evaluateHandle((want) => {
+    const match = [...document.querySelectorAll('[data-mm-card-gallery]')].find((g) => {
+      try {
+        const n = JSON.parse(g.getAttribute('data-mm-images') || '[]').length;
+        return want ? n === want : n >= 3;
+      } catch { return false; }
+    });
+    return match || [...document.querySelectorAll('[data-mm-card-gallery]')].find((g) => {
       try { return JSON.parse(g.getAttribute('data-mm-images') || '[]').length >= 3; } catch { return false; }
     }) || document.querySelector('[data-mm-card-gallery]');
-  });
+  }, count);
   const gallery = handle.asElement();
   if (gallery) await gallery.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await sleep(120);
   return { page, gallery, errors, control };
 }
 
-async function snap(page) {
-  return page.evaluate(() => {
+async function snap(page, count = 0) {
+  return page.evaluate((want) => {
     const gal = [...document.querySelectorAll('[data-mm-card-gallery]')].find((g) => {
-      try { return JSON.parse(g.getAttribute('data-mm-images') || '[]').length >= 3; } catch { return false; }
+      try {
+        const n = JSON.parse(g.getAttribute('data-mm-images') || '[]').length;
+        return want ? n === want : n >= 3;
+      } catch { return false; }
     }) || document.querySelector('[data-mm-card-gallery]');
     if (!gal) return null;
     const images = JSON.parse(gal.getAttribute('data-mm-images') || '[]');
@@ -108,8 +124,11 @@ async function snap(page) {
       || imgs[0];
     const idx = parseInt(gal.getAttribute('data-mm-gallery-index') || '0', 10) || 0;
     const src = String((visible && (visible.currentSrc || visible.src)) || '').split('?')[0];
-    const want = String((images[idx] && images[idx].src) || '').split('?')[0];
+    const wantSrc = String((images[idx] && images[idx].src) || '').split('?')[0];
     const dots = [...gal.querySelectorAll('.mm-card-media__dot')].map((d) => d.classList.contains('is-active'));
+    const statusEl = gal.querySelector('[data-mm-gallery-status]');
+    const status = statusEl ? String(statusEl.textContent || '').trim() : '';
+    const photo = gal._mmPhoto || {};
     return {
       index: String(idx),
       manual: gal.getAttribute('data-mm-gallery-manual'),
@@ -118,19 +137,24 @@ async function snap(page) {
       fading: imgs.filter((img) => img.classList.contains('is-fading')).length,
       active: imgs.filter((img) => img.classList.contains('is-active')).length,
       visible: imgs.filter((img) => Number(getComputedStyle(img).opacity) > 0.95).length,
-      srcMatch: !want || src.indexOf(want.replace(/^https?:/, '')) !== -1 || want.indexOf(src.replace(/^https?:/, '')) !== -1,
+      srcMatch: !wantSrc || src.indexOf(wantSrc.replace(/^https?:/, '')) !== -1 || wantSrc.indexOf(src.replace(/^https?:/, '')) !== -1,
       alt: visible ? visible.getAttribute('alt') : '',
       wantAlt: images[idx] ? images[idx].alt : '',
       hidden: visible ? visible.getAttribute('aria-hidden') : null,
       georgian: /[\u10A0-\u10FF]/.test((visible && visible.getAttribute('alt')) || ''),
       dots,
       dotOk: !dots.length || (dots.filter(Boolean).length === 1 && dots[idx] === true),
+      status,
+      statusOk: !status || status === (idx + 1) + ' / ' + images.length,
+      pending: !!photo.pending,
+      fadeTimer: photo.fadeTimer || 0,
+      timerOk: !photo.fadeTimer,
     };
-  });
+  }, count);
 }
 
 function consistent(s) {
-  return !!(s && s.active <= 1 && s.visible === 1 && s.fading === 0 && s.srcMatch && s.alt === s.wantAlt && s.hidden !== 'true' && s.georgian && s.dotOk);
+  return !!(s && s.active <= 1 && s.visible === 1 && s.fading === 0 && s.srcMatch && s.alt === s.wantAlt && s.hidden !== 'true' && s.georgian && s.dotOk && s.statusOk && s.pending === false && s.timerOk);
 }
 
 async function waitFadeStart(page) {
@@ -144,6 +168,21 @@ async function waitFadeStart(page) {
 
 async function settled(extra = 0) {
   await sleep(DELAY_MS + 280 + 350 + extra);
+}
+
+function needleOf(src) {
+  return String(src || '').split('?')[0].split('/').pop();
+}
+
+async function galleryImages(gallery) {
+  return gallery.evaluate((gal) => JSON.parse(gal.getAttribute('data-mm-images') || '[]'));
+}
+
+async function clickNav(gallery, dir) {
+  await gallery.evaluate((gal, direction) => {
+    const btn = gal.querySelector(direction < 0 ? '[data-mm-gallery-prev]' : '[data-mm-gallery-next]');
+    if (btn) btn.click();
+  }, dir);
 }
 
 function swipe(page, dir = -1) {
@@ -170,6 +209,7 @@ const browser = await puppeteer.launch({
 });
 
 try {
+  if (SUITE !== 'ko03') {
   {
     const { page, gallery } = await open(browser, { delay: true });
     await gallery.evaluate((gal) => {
@@ -407,11 +447,154 @@ try {
     results.tests.A15 = /blur/.test(mot.frost || '') && mot.toolbar === 6 && mot.icons > 0 ? 'PASS' : 'FAIL';
     await page.close();
   }
+  }
+
+  if (SUITE !== 'ko02') {
+    const counts = [];
+    for (const n of [3, 2]) {
+      let found = null;
+      for (const pathName of ['/', '/collections/all']) {
+        const probe = await open(browser, { path: pathName, count: n });
+        const ok = probe.gallery && (await probe.gallery.evaluate((gal, want) => {
+          try { return JSON.parse(gal.getAttribute('data-mm-images') || '[]').length === want; } catch { return false; }
+        }, n));
+        await probe.page.close();
+        if (ok) { found = pathName; break; }
+      }
+      counts.push({ n, path: found });
+    }
+    results.evidence.KO03_A07_targets = counts;
+
+    for (const target of counts) {
+      const n = target.n;
+      const tag = 'C' + n;
+      if (!target.path) {
+        for (const id of ['A01', 'A02', 'A03', 'A04', 'A05', 'A06']) {
+          results.tests['KO03_' + tag + '_' + id] = 'BLOCKED';
+        }
+        continue;
+      }
+      const pathName = target.path;
+
+      {
+        const { page, gallery, control } = await open(browser, { path: pathName, count: n });
+        const images = await galleryImages(gallery);
+        control.delayNeedles[needleOf(images[1].src)] = 900;
+        await clickNav(gallery, 1);
+        await sleep(40);
+        await clickNav(gallery, -1);
+        await sleep(1600);
+        const after = await snap(page, n);
+        results.evidence['KO03_' + tag + '_A01'] = after;
+        results.tests['KO03_' + tag + '_A01'] = after.index === '0' && consistent(after) ? 'PASS' : 'FAIL';
+        await page.close();
+      }
+
+      {
+        const { page, gallery, control } = await open(browser, { path: pathName, count: n });
+        const images = await galleryImages(gallery);
+        if (images[1]) control.delayNeedles[needleOf(images[1].src)] = 900;
+        if (images[2]) control.delayNeedles[needleOf(images[2].src)] = 900;
+        await clickNav(gallery, 1);
+        await sleep(30);
+        await clickNav(gallery, 1);
+        await sleep(30);
+        if (n > 2) {
+          await clickNav(gallery, 1);
+          await sleep(30);
+        }
+        await sleep(1800);
+        const after = await snap(page, n);
+        results.evidence['KO03_' + tag + '_A02'] = after;
+        results.tests['KO03_' + tag + '_A02'] = after.index === '0' && consistent(after) ? 'PASS' : 'FAIL';
+        await page.close();
+      }
+
+      {
+        const { page, gallery, control } = await open(browser, { path: pathName, count: n });
+        const images = await galleryImages(gallery);
+        const bNeedle = needleOf(images[1].src);
+        control.delayNeedles[bNeedle] = 800;
+        await clickNav(gallery, 1);
+        await sleep(40);
+        await clickNav(gallery, -1);
+        control.failNeedle = bNeedle;
+        await sleep(1600);
+        const after = await snap(page, n);
+        results.evidence['KO03_' + tag + '_A03'] = after;
+        results.tests['KO03_' + tag + '_A03'] = after.index === '0' && consistent(after) ? 'PASS' : 'FAIL';
+        await page.close();
+      }
+
+      {
+        const { page, gallery, control } = await open(browser, { path: pathName, count: n });
+        const images = await galleryImages(gallery);
+        const dest = n > 2 ? 2 : 1;
+        control.delayNeedles[needleOf(images[1].src)] = 900;
+        if (n > 2 && images[2]) control.delayNeedles[needleOf(images[2].src)] = 80;
+        await clickNav(gallery, 1);
+        await sleep(30);
+        if (n > 2) await clickNav(gallery, 1);
+        await sleep(1700);
+        const after = await snap(page, n);
+        results.evidence['KO03_' + tag + '_A04'] = after;
+        results.tests['KO03_' + tag + '_A04'] = after.index === String(dest) && consistent(after) ? 'PASS' : 'FAIL';
+        await page.close();
+      }
+
+      {
+        const { page, gallery, control } = await open(browser, { path: pathName, count: n, delay: true });
+        const seq = [1, 1, -1, 1, -1, -1, 1, 1, 1, -1, 1, -1];
+        let expected = 0;
+        for (const dir of seq) {
+          await clickNav(gallery, dir);
+          expected = (expected + dir + n) % n;
+          await sleep(35);
+        }
+        await settled(700);
+        const after = await snap(page, n);
+        results.evidence['KO03_' + tag + '_A05'] = { after, expected };
+        results.tests['KO03_' + tag + '_A05'] = after.index === String(expected) && consistent(after) ? 'PASS' : 'FAIL';
+        await page.close();
+      }
+
+      {
+        const { page, gallery, control } = await open(browser, { path: pathName, count: n, width: 390 });
+        const images = await galleryImages(gallery);
+        control.delayNeedles[needleOf(images[1].src)] = 900;
+        await page.evaluate((want) => {
+          const gal = [...document.querySelectorAll('[data-mm-card-gallery]')].find((g) => {
+            try { return JSON.parse(g.getAttribute('data-mm-images') || '[]').length === want; } catch { return false; }
+          });
+          gal.scrollIntoView({ block: 'center' });
+          const r = gal.getBoundingClientRect();
+          const targetEl = gal.querySelector('img') || gal;
+          const mk = (x, y) => new Touch({ identifier: 1, target: targetEl, clientX: x, clientY: y, pageX: x, pageY: y });
+          const y = r.top + r.height / 2;
+          targetEl.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mk(r.left + 120, y)], changedTouches: [mk(r.left + 120, y)] }));
+          targetEl.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [mk(r.left + 30, y)], changedTouches: [mk(r.left + 30, y)] }));
+          targetEl.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [mk(r.left + 30, y)] }));
+          gal.querySelector('[data-mm-gallery-prev]').click();
+        }, n);
+        await sleep(2200);
+        const after = await snap(page, n);
+        results.evidence['KO03_' + tag + '_A06'] = after;
+        results.tests['KO03_' + tag + '_A06'] = after.index === '0' && after.swipeBlock !== '1' && consistent(after) ? 'PASS' : 'FAIL';
+        await page.close();
+      }
+    }
+
+    const ko03 = Object.entries(results.tests).filter(([k]) => k.startsWith('KO03_C'));
+    results.tests.KO03_A07 = ko03.length && ko03.every(([, v]) => v === 'PASS') ? 'PASS' : (ko03.some(([, v]) => v === 'BLOCKED') ? 'BLOCKED' : 'FAIL');
+    results.tests.KO03_A08 = SUITE === 'ko03'
+      ? 'SKIP'
+      : (['A01','A02','A03','A04','A05','A06','A07','A08','A09','A10','A11','A12','A13','A14','A15'].every((id) => results.tests[id] === 'PASS') ? 'PASS' : 'FAIL');
+  }
 } finally {
   await browser.close();
 }
 
-const failed = Object.entries(results.tests).filter(([, v]) => v !== 'PASS');
+const failed = Object.entries(results.tests).filter(([, v]) => v !== 'PASS' && v !== 'SKIP');
 results.summary = failed.length ? 'FAIL' : 'PASS';
 const outPath = process.env.MM_TEST_OUT || path.join(ROOT, 'tests/mm-product-card-gallery.last.json');
 fs.writeFileSync(outPath, JSON.stringify(results, null, 2));
