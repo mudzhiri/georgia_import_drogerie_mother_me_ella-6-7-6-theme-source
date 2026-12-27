@@ -121,7 +121,7 @@
 .template-search .productListing .card-product:hover .card-media.media--hover-effect > img:first-child:not(:only-child),
 .template-search .productListing .card-product:hover .card-media.media--hover-effect > img + img,
 .template-search .productListing .card-product:hover .card-media.media--hover-effect > img + video {
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(1);
 }
 
 @media (hover: hover) and (pointer: fine) {
