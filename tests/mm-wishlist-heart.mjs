@@ -223,13 +223,23 @@ try {
       return { dup, handle: dup || (firstBtn && firstBtn.getAttribute('data-wishlist-handle')) };
     });
     if (!info.handle) {
-      results.tests.A11 = 'BLOCKED';
+      results.tests.A11 = 'FAIL';
+      results.evidence.A11 = { info, reason: 'no wishlist button' };
     } else {
+      if (!info.dup) {
+        await p2.evaluate((handle) => {
+          const src = document.querySelector('.mm-card-wishlist[data-wishlist-handle="' + handle + '"]');
+          if (!src) return;
+          const clone = src.cloneNode(true);
+          clone.setAttribute('data-mm-ko01-clone', '1');
+          src.parentElement.appendChild(clone);
+        }, info.handle);
+      }
       await clickHandle(p2, info.handle);
       await sleep(80);
       const sync = await readState(p2, info.handle);
       results.evidence.A11 = { info, sync };
-      results.tests.A11 = sync.added && sync.allAdded && !sync.anyAnimatingOther ? 'PASS' : 'FAIL';
+      results.tests.A11 = sync.count >= 2 && sync.added && sync.allAdded && !sync.anyAnimatingOther ? 'PASS' : 'FAIL';
     }
     await p2.close();
   }
