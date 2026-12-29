@@ -13,6 +13,9 @@
   var cartCache = null;
   var cartCacheAt = 0;
   var inflightByVariant = {};
+  var cartReady = false;
+  var firstAdd = null;
+  var FIRST_ADD_WAIT_MS = 8000;
   var origFetch = window.fetch.bind(window);
   var patchedShopify = false;
   var patchedJquery = false;
@@ -216,6 +219,43 @@
       function () {}
     );
     return next;
+  }
+
+  function addSucceeded(result) {
+    if (!result) return false;
+    if (typeof result.ok === 'boolean') return result.ok;
+    return !!(result.data && !result.data.status);
+  }
+
+  /**
+   * Without a cart cookie Shopify answers parallel adds with separate carts and only
+   * the last cookie survives. Send one add at a time until the first one succeeded.
+   */
+  function withFirstCart(cart, doAdd) {
+    if (cart) cartReady = Number(cart.item_count) > 0;
+    if (cartReady) return doAdd();
+    if (firstAdd) {
+      return firstAdd.then(function () {
+        return withFirstCart(null, doAdd);
+      });
+    }
+
+    var release;
+    var current = new Promise(function (resolve) { release = resolve; });
+    firstAdd = current;
+    function settle(ok) {
+      if (ok) cartReady = true;
+      if (firstAdd === current) firstAdd = null;
+      release();
+    }
+    // A stalled first request must not block the others forever.
+    var timer = window.setTimeout(function () { settle(false); }, FIRST_ADD_WAIT_MS);
+    var request = doAdd();
+    request.then(
+      function (result) { window.clearTimeout(timer); settle(addSucceeded(result)); },
+      function () { window.clearTimeout(timer); settle(false); }
+    );
+    return request;
   }
 
   function showBlocked(hint, message) {
@@ -483,7 +523,7 @@
     hint = hintFromDom(variantId, hint || {});
     variantId = parseId(variantId);
     if (!Number.isFinite(variantId)) {
-      return doAdd().then(function (result) {
+      return withFirstCart(null, doAdd).then(function (result) {
         return verifyUnknownAdd(result, hint);
       });
     }
@@ -496,7 +536,7 @@
               showBlocked(hint, gate.message);
               return { blocked: true, message: gate.message, cart: cart };
             }
-            return doAdd().then(function (result) {
+            return withFirstCart(cart, doAdd).then(function (result) {
               return verifyAfterAdd(variantId, hint).then(
                 function (verified) {
                   invalidateCart();
@@ -519,7 +559,7 @@
           },
           function () {
             // cart.js unavailable: still let Shopify answer the add.
-            return doAdd().then(function (result) {
+            return withFirstCart(null, doAdd).then(function (result) {
               return { blocked: false, result: result };
             });
           }
