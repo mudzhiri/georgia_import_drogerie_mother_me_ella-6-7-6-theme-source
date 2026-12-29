@@ -427,6 +427,13 @@ const groups = {
     let c = await snap(s);
     record('A12-TWO', m.length === 2 && s.adds.length === 2 && c.lines.length === 2 && c.lines.every((l) => l.qty === 1) && c.flights.length === 2 && m.every((x) => c.flights.some((f) => f.src === x.src)) && c.badges.every((x) => x === '2') && c.left === 0, '2 products x1, 2 matching images, badge 2', { ...short(c, s), badges: c.badges });
     await done(s);
+    // Same check with an existing cart: without one, Shopify answers parallel first adds with separate carts.
+    s = await open(b);
+    m = await mark(s, 3); await sleep(400); await click(s, 2); await flown(s, 1); await landed(s); await sleep(900);
+    await click(s, 0); await click(s, 1); await flown(s, 3); await landed(s); await sleep(900);
+    c = await snap(s);
+    record('A12-TWO-CART', m.length === 3 && s.adds.length === 3 && c.lines.length === 3 && c.lines.every((l) => l.qty === 1) && c.flights.length === 3 && m.every((x) => c.flights.some((f) => f.src === x.src)) && c.badges.every((x) => x === '3') && c.left === 0, 'existing cart + 2 fast products x1, matching images, badge 3', { ...short(c, s), badges: c.badges });
+    await done(s);
     s = await open(b);
     await mark(s); await s.page.evaluate(() => { const x = document.querySelector('[data-t]'); x.click(); x.click(); x.click(); });
     await flown(s); await landed(s); await sleep(700); c = await snap(s);
