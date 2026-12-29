@@ -3192,6 +3192,9 @@
 
             if($body.hasClass('quick-view-show')){
                 Shopify.addItem(variantId, qty, $target, () => {
+                    if (window.mmFlyToCart && typeof window.mmFlyToCart.play === 'function') {
+                        window.mmFlyToCart.play({ trigger: $target.get(0) });
+                    }
                     switch (window.after_add_to_cart.type) {
                         case 'cart':
                             halo.redirectTo(window.routes.cart);
@@ -3254,6 +3257,9 @@
             } else {
                 Shopify.addItem(variantId, qty, $target, () => {
                     // $target.text(successMessage);
+                    if (window.mmFlyToCart && typeof window.mmFlyToCart.play === 'function') {
+                        window.mmFlyToCart.play({ trigger: $target.get(0) });
+                    }
                     $target.removeClass('is-loading');
                     if (window.mmAtcError && typeof window.mmAtcError.showSuccess === 'function') {
                         window.mmAtcError.showSuccess($target.get(0));
@@ -3396,6 +3402,9 @@
             }
 
             const handleAddToCartSuccess = (variantId) => {
+                    if (window.mmFlyToCart && typeof window.mmFlyToCart.play === 'function') {
+                        window.mmFlyToCart.play({ trigger: $target.get(0) });
+                    }
                     if ($body.hasClass('quickshop-popup-show')) {
                         $body.removeClass('quickshop-popup-show');
                     }
@@ -6897,6 +6906,9 @@
                 },
 
                 success: function(msg) {
+                    if (window.mmFlyToCart && typeof window.mmFlyToCart.play === 'function') {
+                        window.mmFlyToCart.play({ trigger: cartBtn && cartBtn.get ? cartBtn.get(0) : cartBtn });
+                    }
                     window.setTimeout(function() {
                         cartBtn.text(window.inventory_text.thank_you);
                         cartBtn.addClass('add_more');

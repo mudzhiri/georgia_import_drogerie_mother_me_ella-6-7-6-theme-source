@@ -1,0 +1,33 @@
+/* MOTHER & ME — MOT-007 decorative fly-to-cart. Visual only. */
+
+.mm-fly-to-cart-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 105; /* above header/toolbar (100/101), below overlay backdrop (110) */
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mm-fly-to-cart-flyer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  object-fit: contain;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(33, 77, 67, 0.16);
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+  transform-origin: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-fly-to-cart-layer,
+  .mm-fly-to-cart-flyer {
+    display: none !important;
+  }
+}
