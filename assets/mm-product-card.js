@@ -151,6 +151,9 @@
         setButtonLabel(btn, addedLabel, 'added');
         btn.disabled = true;
         refreshCartUI();
+        if (window.mmFlyToCart && typeof window.mmFlyToCart.play === 'function') {
+          window.mmFlyToCart.play({ trigger: btn });
+        }
 
         window.setTimeout(function () {
           btn.classList.remove('is-success');
