@@ -10,6 +10,8 @@
   var END_SCALE = 0.2;
   var MAX_FLIGHTS = 3;
   var SCROLL_TOLERANCE = 120;
+  var PULSE_MS = 180;
+  var OFFSCREEN_SIZE = 96;
   var flights = [];
   var layer = null;
 
@@ -17,16 +19,11 @@
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  // Drawer, popups ("…-show"), mobile menu, search and quick shop all flag the body.
+  var OVERLAY_CLASS = /(^|\s)([\w-]+-show|menu_open|mm-search-open|open_search_mobile|open_search_menu|sticky-search-open|quick_shop_popup_mobile|show-mobile-options)(\s|$)/;
+
   function overlayOpen() {
-    var body = document.body;
-    if (!body) return false;
-    return (
-      body.classList.contains('cart-sidebar-show') ||
-      body.classList.contains('cart-modal-show') ||
-      body.classList.contains('quick-view-show') ||
-      body.classList.contains('quickshop-popup-show') ||
-      body.classList.contains('add-to-cart-show')
-    );
+    return !!document.body && OVERLAY_CLASS.test(document.body.className);
   }
 
   function ancestorHidden(el) {
@@ -72,6 +69,7 @@
   function usableImage(img) {
     if (!img || img.tagName !== 'IMG') return false;
     if (!img.currentSrc && !img.getAttribute('src')) return false;
+    if (!img.complete || !img.naturalWidth) return false;
     var rect = img.getBoundingClientRect();
     return rect.width >= 8 && rect.height >= 8;
   }
@@ -151,14 +149,31 @@
     layer = null;
   }
 
+  // Web Animations: the pinned desktop header sets "animation: none !important" on its icons.
   function pulseTarget(target) {
-    if (!target || reducedMotion()) return;
-    target.classList.remove('mm-fly-to-cart-arrive');
-    void target.offsetWidth;
-    target.classList.add('mm-fly-to-cart-arrive');
-    window.setTimeout(function () {
-      target.classList.remove('mm-fly-to-cart-arrive');
-    }, 200);
+    if (!target || reducedMotion() || typeof target.animate !== 'function') return;
+    target.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.45 }, { transform: 'scale(1)' }],
+      { duration: PULSE_MS, easing: 'ease-out' }
+    );
+  }
+
+  // Sticky buy bar: the product image is scrolled away, so start small at the pressed button.
+  function startRect(source, trigger) {
+    if (isVisible(source)) return source.getBoundingClientRect();
+    var origin = pickVisible([document.querySelector('[data-mm-sticky-atc]'), trigger]);
+    if (!origin) return null;
+    var box = origin.getBoundingClientRect();
+    var img = source.getBoundingClientRect();
+    var ratio = OFFSCREEN_SIZE / Math.max(img.width, img.height);
+    var width = img.width * ratio;
+    var height = img.height * ratio;
+    return {
+      left: box.left + (box.width - width) / 2,
+      top: box.top + (box.height - height) / 2,
+      width: width,
+      height: height
+    };
   }
 
   function curvePoint(t, start, control, end) {
@@ -181,7 +196,8 @@
     var target = findCartTarget();
     if (!target) return false;
 
-    var from = source.getBoundingClientRect();
+    var from = startRect(source, trigger);
+    if (!from) return false;
     var to = target.getBoundingClientRect();
     var start = { x: from.left, y: from.top };
     var end = {
@@ -199,7 +215,6 @@
     flyer.alt = '';
     flyer.setAttribute('aria-hidden', 'true');
     flyer.setAttribute('draggable', 'false');
-    flyer.setAttribute('tabindex', '-1');
     flyer.width = Math.round(from.width);
     flyer.height = Math.round(from.height);
     flyer.style.width = Math.round(from.width) + 'px';
