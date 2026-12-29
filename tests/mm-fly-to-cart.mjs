@@ -32,6 +32,7 @@ const PDP = process.env.MM_PDP || '/products/balea-gesichtswasser-pflegend-200-m
 const QTY_PDP = process.env.MM_QTY_PDP || '/products/babylove-waschbalsam-kopf-bis-fu-ultra-sensitive-500-ml'; // stock >= 3
 // Only product with variants; no product in the store has variant-specific images.
 const VARIANT_PDP = process.env.MM_VARIANT_PDP || '/products/mother-me-geschenkgutschein';
+const PAUSE = MOCK ? 0 : Number(process.env.MM_PAUSE_MS || 10000); // live pacing before each page load
 const WIDTHS = [320, 360, 390, 430, 670, 768, 820, 1024, 1440, 1920];
 
 function loadPuppeteer() {
@@ -226,6 +227,7 @@ async function open(browser, { pathname = '/', width = 1440, height = 900, reduc
 async function go(s, pathname) {
   const url = new URL(pathname, STORE);
   if (PREVIEW) url.searchParams.set('preview_theme_id', PREVIEW);
+  await sleep(PAUSE);
   await s.page.goto(url.href, { waitUntil: 'load', timeout: 45000 });
   await s.page.waitForFunction(() => window.jQuery && window.Shopify && window.mmInventory, { timeout: 15000 });
   if (INJECT && MOCK && !s.base && !(await s.page.evaluate(() => !!window.mmFlyToCart))) {
