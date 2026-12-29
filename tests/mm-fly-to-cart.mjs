@@ -44,7 +44,7 @@ function loadPuppeteer() {
 const puppeteer = loadPuppeteer();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const NAMES = ['mm-fly-to-cart.js', 'mm-fly-to-cart.css', 'mm-product-card.js', 'theme.js'];
+const NAMES = ['mm-fly-to-cart.js', 'mm-fly-to-cart.css', 'mm-product-card.js', 'mm-inventory.js', 'theme.js'];
 const LOCAL = INJECT ? Object.fromEntries(NAMES.map((n) => [n, read('assets/' + n)])) : {};
 
 const results = [];
@@ -450,13 +450,15 @@ const groups = {
     }
   },
   async A13(b) {
+    // Starts with an existing cart: the first adds of a new cart are sent one after the other (mm-inventory.js).
     let release; const wait = new Promise((r) => { release = r; });
-    const s = await open(b, { add: (n) => (n === 1 ? { wait } : {}) });
-    const m = await mark(s, 2); await sleep(400); await click(s, 0);
-    for (let i = 0; i < 80 && s.adds.length < 1; i += 1) await sleep(50);
-    await click(s, 1); await flown(s, 1); await sleep(300); release(); await flown(s, 2); await landed(s); await sleep(900);
+    const s = await open(b, { add: (n) => (n === 2 ? { wait } : {}) });
+    const m = await mark(s, 3); await sleep(400); await click(s, 2); await flown(s, 1); await landed(s); await sleep(900);
+    await click(s, 0);
+    for (let i = 0; i < 80 && s.adds.length < 2; i += 1) await sleep(50);
+    await click(s, 1); await flown(s, 2); await sleep(300); release(); await flown(s, 3); await landed(s); await sleep(900);
     const c = await snap(s); const order = c.flights.map((f) => f.src);
-    record('A13', m.length === 2 && order.length === 2 && order[0] === m[1].src && order[1] === m[0].src && c.lines.every((l) => l.qty === 1) && c.count === 2 && c.badges.every((x) => x === '2'), 'flights in response order with own images, count 2', { order, cards: m.map((x) => x.src), count: c.count, badges: c.badges });
+    record('A13', m.length === 3 && order.length === 3 && order[1] === m[1].src && order[2] === m[0].src && c.lines.length === 3 && c.lines.every((l) => l.qty === 1) && c.count === 3 && c.badges.every((x) => x === '3'), 'existing cart, second product answers first: flights in response order with own images, count 3', { order, cards: m.map((x) => x.src), count: c.count, badges: c.badges });
     await done(s);
   },
   async A14(b) {
