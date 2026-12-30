@@ -5,6 +5,7 @@
  * No request leaves this machine.   MM_INVENTORY_JS=<file> tests another version.
  *
  * FC01–FC08 remain. KO01 covers timeout, unknown outcome and late answers.
+ * KO02 covers bounded reconcile and locked recovery after an unknown result.
  */
 import fs from 'fs';
 import http from 'http';
@@ -22,8 +23,8 @@ for (const id of ['puppeteer-core', '/tmp/mot007-npm/node_modules/puppeteer-core
 }
 if (!puppeteer) throw new Error('puppeteer-core not found');
 
-let carts, log, seq, plan, active, peak, cookies;
-const reset = (p = {}) => { carts = new Map(); log = []; seq = 0; plan = p; active = 0; peak = 0; cookies = []; };
+let carts, log, seq, plan, active, peak, cookies, gets;
+const reset = (p = {}) => { carts = new Map(); log = []; seq = 0; plan = p; active = 0; peak = 0; cookies = []; gets = 0; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cookieOf = (req) => (/(?:^|;\s*)cart=([^;]+)/.exec(req.headers.cookie || '') || [])[1];
 const cartJson = (id) => { const items = [...(carts.get(id) || new Map())].map(([v, q]) => ({ variant_id: Number(v), quantity: q })); return { items, item_count: items.reduce((n, i) => n + i.quantity, 0) }; };
@@ -45,7 +46,15 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
     return res.end(fs.readFileSync(INVENTORY));
   }
-  if (req.url === '/cart.js') return send(200, cartJson(cookieOf(req)));
+  if (req.url === '/cart.js') {
+    gets += 1;
+    const g = plan.cart || {};
+    const armed = !g.afterAdd || log.length >= 1;
+    if (armed && g.hang) return;
+    if (armed && g.ms) await sleep(g.ms);
+    if (armed && g.status) return send(g.status, { error: 'cart' });
+    return send(200, cartJson(cookieOf(req)));
+  }
   if (req.url !== '/cart/add.js') { res.writeHead(404); return res.end(); }
   let raw = ''; for await (const c of req) raw += c;
   const id = (/name="id"\r\n\r\n(\d+)/.exec(raw) || /(?:^|&)id=(\d+)/.exec(raw) || [])[1];
@@ -117,12 +126,13 @@ async function test(name, { p, seed, ids, via = 'fetch', expect, after }) {
     const t = Date.now();
     const replies = await add(page, ids);
     const ms = Date.now() - t;
+    if (plan.cart) plan.cart = {};
     const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
     const actual = {
       status: replies.map((r) => r.status),
       messages: replies.map((r) => r.message),
       lines: cart.items.map((i) => i.variant_id + 'x' + i.quantity).sort(),
-      requests: log.length, peak, carts: carts.size, ms, errors, cookies
+      requests: log.length, peak, carts: carts.size, ms, errors, cookies, gets
     };
     let extra = true;
     if (after) extra = await after({ page, actual, add });
@@ -218,6 +228,80 @@ await test('KO01-A10 late answer does not open a second cart', {
   }
 });
 await test('KO01-A11 existing cart stays parallel', { seed: 9, ids: [1, 2, 3], expect: { lines: ['1x1', '2x1', '3x1', '9x1'], peak: 3, carts: 1 } });
+
+await test('KO02-A01 first add 11 s, both products kept', {
+  p: { add: (n) => (n === 1 ? { ms: 11000 } : {}) },
+  ids: [1, 2],
+  expect: { status: [200, 200], lines: ['1x1', '2x1'], requests: 2, peak: 1, carts: 1 }
+});
+await test('KO02-A02 first add 21 s, no competing cart', {
+  p: { add: (n) => (n === 1 ? { ms: 21000 } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 422], requests: 1, carts: 0 },
+  after: async () => {
+    await sleep(2500);
+    return carts.size === 1 && log.length === 1 && linesOf([...carts.keys()][0]).join() === '1x1';
+  }
+});
+await test('KO02-A03 abort and hanging cart.js ends UI', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true } : {}), cart: { hang: true, afterAdd: true } },
+  ids: [1, 2],
+  expect: { status: [422, 422], ms: (v) => v < 5000, requests: (n, a) => a.cookies.every((c) => String(c.id) === '1') }
+});
+await test('KO02-A04 abort and cart.js HTTP error, no unlock', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}), cart: { status: 500, afterAdd: true } },
+  ids: [1, 2],
+  expect: { status: [422, 422], requests: (n, a) => a.cookies.every((c) => String(c.id) === '1') },
+  after: async ({ page, add }) => {
+    plan.cart = {};
+    const before = carts.size;
+    const again = await add(page, [3]);
+    return again[0].status === 422 && carts.size === before && ![...carts.values()].some((m) => m.has('3'));
+  }
+});
+await test('KO02-A05 lost response, empty cart, no retry or success', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1, 2],
+  expect: {
+    status: [422, 422],
+    requests: (n, a) => a.cookies.every((c) => String(c.id) === '1'),
+    lines: []
+  }
+});
+await test('KO02-A06 extra click in unknown does not open a cart', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: (n, a) => a.cookies.every((c) => String(c.id) === '1') },
+  after: async ({ page, add }) => {
+    const before = carts.size;
+    const again = await add(page, [3]);
+    return again[0].status === 422 && carts.size === before && ![...carts.values()].some((m) => m.has('3'));
+  }
+});
+await test('KO02-A07 late empty reconcile does not undo a newer confirm', {
+  p: { add: (n) => (n === 1 ? { ms: 9000 } : {}), cart: { ms: 5000, afterAdd: true } },
+  ids: [1],
+  expect: { status: [200], carts: 1 },
+  after: async ({ page, add }) => {
+    await sleep(5500);
+    plan.cart = {};
+    const second = await add(page, [2]);
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return second[0].status === 200 && carts.size === 1 && cart.items.length === 2;
+  }
+});
+await test('KO02-A08 unknown outcome does not double quantity', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1, 1],
+  expect: { status: [422, 422], requests: (n, a) => a.cookies.every((c) => String(c.id) === '1') },
+  after: async () => [...carts.values()].every((m) => (m.get('1') || 0) <= 1)
+});
+await test('KO02-A09 existing cart stays usable', { seed: 9, ids: [1, 2], expect: { lines: ['1x1', '2x1', '9x1'], carts: 1 } });
+await test('KO02-A10 unknown add is not treated as success', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true } : {}) },
+  ids: [1],
+  expect: { status: [422], messages: (msgs) => msgs.every((m) => String(m).indexOf('კალათ') !== -1) }
+});
 
 // Two tabs: each page has its own in-memory lock. Documented, not claimed fixed.
 reset();
