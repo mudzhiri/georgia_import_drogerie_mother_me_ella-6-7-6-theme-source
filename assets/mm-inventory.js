@@ -21,6 +21,7 @@
   };
   var FIRST_CART_RECONCILE_MS = 8000;
   var FIRST_CART_UI_MS = 20000;
+  var FIRST_CART_GET_MS = 4000;
   var origFetch = window.fetch.bind(window);
   var patchedShopify = false;
   var patchedJquery = false;
@@ -39,7 +40,7 @@
   function msgFirstCartUnknown() {
     return (
       strings().firstCartUnknown ||
-      'კალათაში დამატების შედეგი ჯერ უცნობია. გთხოვთ, შეამოწმოთ კალათა და სცადოთ თავიდან.'
+      'კალათაში დამატების შედეგი უცნობია. გთხოვთ, შეამოწმოთ კალათა. სანამ კალათა არ დადასტურდება, ახალი დამატება არ მოხდება.'
     );
   }
 
@@ -268,22 +269,47 @@
   }
 
   function reconcileCart(gen) {
-    return origFetch(root + 'cart.js', {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' }
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (cart) {
-        if (gen !== firstCart.gen) return false;
-        if (cart && Number(cart.item_count) > 0) {
-          markCartReady();
-          invalidateCart();
-          refreshCartUi(cart);
-          return true;
-        }
-        return false;
+    var settled = false;
+    return new Promise(function (resolve) {
+      var timer = window.setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        resolve('unknown');
+      }, FIRST_CART_GET_MS);
+
+      origFetch(root + 'cart.js', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
       })
-      .catch(function () { return false; });
+        .then(function (r) {
+          if (!r.ok) throw new Error('cart.js ' + r.status);
+          return r.json();
+        })
+        .then(function (cart) {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          if (gen !== firstCart.gen) {
+            resolve('stale');
+            return;
+          }
+          if (cart && Number(cart.item_count) > 0) {
+            markCartReady();
+            invalidateCart();
+            refreshCartUi(cart);
+            resolve('confirmed');
+            return;
+          }
+          // Empty, failed or timed-out GET is not proof that the add failed.
+          resolve('unknown');
+        })
+        .catch(function () {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(gen !== firstCart.gen ? 'stale' : 'unknown');
+        });
+    });
   }
 
   /**
@@ -292,7 +318,8 @@
    *
    * idle / failed  -> this request may start the cart
    * pending        -> wait; do not send a competing add
-   * unknown        -> wait or stop; never treat timeout or abort as failure
+   * unknown        -> UI may stop waiting; mutations stay locked unless cart.js
+   *                   shows a confirmed cart. Empty cart.js does not unlock.
    * confirmed      -> cart cookie exists; adds may run in parallel
    */
   function withFirstCart(cart, doAdd) {
@@ -311,13 +338,9 @@
     }
 
     if (firstCart.phase === 'unknown') {
-      return reconcileCart(firstCart.gen).then(function (found) {
-        if (found) return doAdd();
-        if (firstCart.inflight) return Promise.reject(firstCartUnknownError());
-        // New user click after a settled unknown result: reconcile first, then
-        // allow one add. Waiters from the unknown round were already rejected.
-        firstCart.phase = 'idle';
-        return withFirstCart(null, doAdd);
+      return reconcileCart(firstCart.gen).then(function (status) {
+        if (status === 'confirmed') return doAdd();
+        return Promise.reject(firstCartUnknownError());
       });
     }
 
@@ -340,6 +363,13 @@
       else rejectCaller(value);
     }
 
+    function releaseUnknownUi() {
+      if (gen !== firstCart.gen) return;
+      firstCart.phase = 'unknown';
+      finishUi(false, firstCartUnknownError());
+      releaseFirstCartWaiters();
+    }
+
     var reconcileTimer = window.setTimeout(function () {
       if (gen !== firstCart.gen || settled) return;
       firstCart.phase = 'unknown';
@@ -348,10 +378,8 @@
 
     var uiTimer = window.setTimeout(function () {
       if (gen !== firstCart.gen || settled) return;
-      firstCart.phase = 'unknown';
+      releaseUnknownUi();
       reconcileCart(gen);
-      finishUi(false, firstCartUnknownError());
-      releaseFirstCartWaiters();
     }, FIRST_CART_UI_MS);
 
     var request = doAdd();
@@ -373,19 +401,15 @@
         finishUi(true, result);
         releaseFirstCartWaiters();
       },
-      function (err) {
+      function () {
         if (gen !== firstCart.gen) return;
         window.clearTimeout(reconcileTimer);
         window.clearTimeout(uiTimer);
         settled = true;
         firstCart.inflight = false;
-        firstCart.phase = 'unknown';
-        reconcileCart(gen).then(function (found) {
-          if (gen !== firstCart.gen) return;
-          if (found) markCartReady();
-          finishUi(false, firstCartUnknownError());
-          releaseFirstCartWaiters();
-        });
+        // End the loading state immediately. Do not wait for cart.js.
+        releaseUnknownUi();
+        reconcileCart(gen);
       }
     );
     return caller;
