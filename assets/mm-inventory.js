@@ -13,6 +13,15 @@
   var cartCache = null;
   var cartCacheAt = 0;
   var inflightByVariant = {};
+  var firstCart = {
+    gen: 0,
+    phase: 'idle',
+    inflight: false,
+    waiters: []
+  };
+  var FIRST_CART_RECONCILE_MS = 8000;
+  var FIRST_CART_UI_MS = 20000;
+  var FIRST_CART_GET_MS = 4000;
   var origFetch = window.fetch.bind(window);
   var patchedShopify = false;
   var patchedJquery = false;
@@ -25,6 +34,13 @@
     return (
       strings().alreadyInCart ||
       'ამ პროდუქტის ხელმისაწვდომი რაოდენობა უკვე კალათაშია.'
+    );
+  }
+
+  function msgFirstCartUnknown() {
+    return (
+      strings().firstCartUnknown ||
+      'კალათაში დამატების შედეგი უცნობია. გთხოვთ, შეამოწმოთ კალათა. სანამ კალათა არ დადასტურდება, ახალი დამატება არ მოხდება.'
     );
   }
 
@@ -216,6 +232,197 @@
       function () {}
     );
     return next;
+  }
+
+  function addSucceeded(result) {
+    if (!result) return false;
+    if (typeof result.ok === 'boolean') return result.ok;
+    if (result.xhr && typeof result.xhr.status === 'number') {
+      return result.xhr.status >= 200 && result.xhr.status < 300 && !(result.data && result.data.status);
+    }
+    return !!(result.data && !result.data.status);
+  }
+
+  function firstCartUnknownError() {
+    var err = new Error(msgFirstCartUnknown());
+    err.mmFirstCart = true;
+    return err;
+  }
+
+  function markCartReady() {
+    firstCart.phase = 'confirmed';
+  }
+
+  function releaseFirstCartWaiters() {
+    var list = firstCart.waiters.slice();
+    firstCart.waiters = [];
+    list.forEach(function (done) { done(); });
+  }
+
+  function waitForFirstCart() {
+    if (!firstCart.inflight && firstCart.phase !== 'pending') {
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve) {
+      firstCart.waiters.push(resolve);
+    });
+  }
+
+  function reconcileCart(gen) {
+    var settled = false;
+    return new Promise(function (resolve) {
+      var timer = window.setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        resolve('unknown');
+      }, FIRST_CART_GET_MS);
+
+      origFetch(root + 'cart.js', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error('cart.js ' + r.status);
+          return r.json();
+        })
+        .then(function (cart) {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          if (gen !== firstCart.gen) {
+            resolve('stale');
+            return;
+          }
+          if (cart && Number(cart.item_count) > 0) {
+            markCartReady();
+            invalidateCart();
+            refreshCartUi(cart);
+            resolve('confirmed');
+            return;
+          }
+          // Empty, failed or timed-out GET is not proof that the add failed.
+          resolve('unknown');
+        })
+        .catch(function () {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(gen !== firstCart.gen ? 'stale' : 'unknown');
+        });
+    });
+  }
+
+  /**
+   * Without a cart cookie Shopify answers parallel adds with separate carts and only
+   * the last cookie survives. A timeout is not proof that the first add failed.
+   *
+   * idle / failed  -> this request may start the cart
+   * pending        -> wait; do not send a competing add
+   * unknown        -> UI may stop waiting; mutations stay locked unless cart.js
+   *                   shows a confirmed cart. Empty cart.js does not unlock.
+   * confirmed      -> cart cookie exists; adds may run in parallel
+   */
+  function withFirstCart(cart, doAdd) {
+    if (cart && Number(cart.item_count) > 0) markCartReady();
+    if (firstCart.phase === 'confirmed') return doAdd();
+
+    if (firstCart.phase === 'unknown' && firstCart.inflight) {
+      return Promise.reject(firstCartUnknownError());
+    }
+
+    if (firstCart.inflight || firstCart.phase === 'pending') {
+      return waitForFirstCart().then(function () {
+        if (firstCart.phase === 'unknown') return Promise.reject(firstCartUnknownError());
+        return withFirstCart(null, doAdd);
+      });
+    }
+
+    if (firstCart.phase === 'unknown') {
+      return reconcileCart(firstCart.gen).then(function (status) {
+        if (status === 'confirmed') return doAdd();
+        return Promise.reject(firstCartUnknownError());
+      });
+    }
+
+    var gen = ++firstCart.gen;
+    firstCart.phase = 'pending';
+    firstCart.inflight = true;
+    var settled = false;
+    var uiSettled = false;
+    var resolveCaller;
+    var rejectCaller;
+    var caller = new Promise(function (resolve, reject) {
+      resolveCaller = resolve;
+      rejectCaller = reject;
+    });
+
+    function finishUi(ok, value) {
+      if (uiSettled) return;
+      uiSettled = true;
+      if (ok) resolveCaller(value);
+      else rejectCaller(value);
+    }
+
+    function releaseUnknownUi() {
+      if (gen !== firstCart.gen) return;
+      firstCart.phase = 'unknown';
+      finishUi(false, firstCartUnknownError());
+      releaseFirstCartWaiters();
+    }
+
+    var reconcileTimer = window.setTimeout(function () {
+      if (gen !== firstCart.gen || settled) return;
+      firstCart.phase = 'unknown';
+      reconcileCart(gen);
+    }, FIRST_CART_RECONCILE_MS);
+
+    var uiTimer = window.setTimeout(function () {
+      if (gen !== firstCart.gen || settled) return;
+      releaseUnknownUi();
+      reconcileCart(gen);
+    }, FIRST_CART_UI_MS);
+
+    var request = doAdd();
+    request.then(
+      function (result) {
+        if (gen !== firstCart.gen) return;
+        window.clearTimeout(reconcileTimer);
+        window.clearTimeout(uiTimer);
+        settled = true;
+        firstCart.inflight = false;
+        if (addSucceeded(result)) {
+          markCartReady();
+          if (uiSettled) reconcileCart(gen);
+          finishUi(true, result);
+          releaseFirstCartWaiters();
+          return;
+        }
+        firstCart.phase = 'failed';
+        finishUi(true, result);
+        releaseFirstCartWaiters();
+      },
+      function () {
+        if (gen !== firstCart.gen) return;
+        window.clearTimeout(reconcileTimer);
+        window.clearTimeout(uiTimer);
+        settled = true;
+        firstCart.inflight = false;
+        // End the loading state immediately. Do not wait for cart.js.
+        releaseUnknownUi();
+        reconcileCart(gen);
+      }
+    );
+    return caller;
+  }
+
+  function afterFirstCart(hint, cart, doAdd, next) {
+    return withFirstCart(cart, doAdd).then(next, function (err) {
+      if (err && err.mmFirstCart) {
+        showBlocked(hint, err.message || msgFirstCartUnknown());
+        return { blocked: true, message: err.message || msgFirstCartUnknown() };
+      }
+      throw err;
+    });
   }
 
   function showBlocked(hint, message) {
@@ -483,7 +690,7 @@
     hint = hintFromDom(variantId, hint || {});
     variantId = parseId(variantId);
     if (!Number.isFinite(variantId)) {
-      return doAdd().then(function (result) {
+      return afterFirstCart(hint, null, doAdd, function (result) {
         return verifyUnknownAdd(result, hint);
       });
     }
@@ -496,7 +703,7 @@
               showBlocked(hint, gate.message);
               return { blocked: true, message: gate.message, cart: cart };
             }
-            return doAdd().then(function (result) {
+            return afterFirstCart(hint, cart, doAdd, function (result) {
               return verifyAfterAdd(variantId, hint).then(
                 function (verified) {
                   invalidateCart();
@@ -519,7 +726,7 @@
           },
           function () {
             // cart.js unavailable: still let Shopify answer the add.
-            return doAdd().then(function (result) {
+            return afterFirstCart(hint, null, doAdd, function (result) {
               return { blocked: false, result: result };
             });
           }
