@@ -13,9 +13,14 @@
   var cartCache = null;
   var cartCacheAt = 0;
   var inflightByVariant = {};
-  var cartReady = false;
-  var firstAdd = null;
-  var FIRST_ADD_WAIT_MS = 8000;
+  var firstCart = {
+    gen: 0,
+    phase: 'idle',
+    inflight: false,
+    waiters: []
+  };
+  var FIRST_CART_RECONCILE_MS = 8000;
+  var FIRST_CART_UI_MS = 20000;
   var origFetch = window.fetch.bind(window);
   var patchedShopify = false;
   var patchedJquery = false;
@@ -28,6 +33,13 @@
     return (
       strings().alreadyInCart ||
       'ამ პროდუქტის ხელმისაწვდომი რაოდენობა უკვე კალათაშია.'
+    );
+  }
+
+  function msgFirstCartUnknown() {
+    return (
+      strings().firstCartUnknown ||
+      'კალათაში დამატების შედეგი ჯერ უცნობია. გთხოვთ, შეამოწმოთ კალათა და სცადოთ თავიდან.'
     );
   }
 
@@ -224,38 +236,169 @@
   function addSucceeded(result) {
     if (!result) return false;
     if (typeof result.ok === 'boolean') return result.ok;
+    if (result.xhr && typeof result.xhr.status === 'number') {
+      return result.xhr.status >= 200 && result.xhr.status < 300 && !(result.data && result.data.status);
+    }
     return !!(result.data && !result.data.status);
+  }
+
+  function firstCartUnknownError() {
+    var err = new Error(msgFirstCartUnknown());
+    err.mmFirstCart = true;
+    return err;
+  }
+
+  function markCartReady() {
+    firstCart.phase = 'confirmed';
+  }
+
+  function releaseFirstCartWaiters() {
+    var list = firstCart.waiters.slice();
+    firstCart.waiters = [];
+    list.forEach(function (done) { done(); });
+  }
+
+  function waitForFirstCart() {
+    if (!firstCart.inflight && firstCart.phase !== 'pending') {
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve) {
+      firstCart.waiters.push(resolve);
+    });
+  }
+
+  function reconcileCart(gen) {
+    return origFetch(root + 'cart.js', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (cart) {
+        if (gen !== firstCart.gen) return false;
+        if (cart && Number(cart.item_count) > 0) {
+          markCartReady();
+          invalidateCart();
+          refreshCartUi(cart);
+          return true;
+        }
+        return false;
+      })
+      .catch(function () { return false; });
   }
 
   /**
    * Without a cart cookie Shopify answers parallel adds with separate carts and only
-   * the last cookie survives. Send one add at a time until the first one succeeded.
+   * the last cookie survives. A timeout is not proof that the first add failed.
+   *
+   * idle / failed  -> this request may start the cart
+   * pending        -> wait; do not send a competing add
+   * unknown        -> wait or stop; never treat timeout or abort as failure
+   * confirmed      -> cart cookie exists; adds may run in parallel
    */
   function withFirstCart(cart, doAdd) {
-    if (cart) cartReady = Number(cart.item_count) > 0;
-    if (cartReady) return doAdd();
-    if (firstAdd) {
-      return firstAdd.then(function () {
+    if (cart && Number(cart.item_count) > 0) markCartReady();
+    if (firstCart.phase === 'confirmed') return doAdd();
+
+    if (firstCart.phase === 'unknown' && firstCart.inflight) {
+      return Promise.reject(firstCartUnknownError());
+    }
+
+    if (firstCart.inflight || firstCart.phase === 'pending') {
+      return waitForFirstCart().then(function () {
+        if (firstCart.phase === 'unknown') return Promise.reject(firstCartUnknownError());
         return withFirstCart(null, doAdd);
       });
     }
 
-    var release;
-    var current = new Promise(function (resolve) { release = resolve; });
-    firstAdd = current;
-    function settle(ok) {
-      if (ok) cartReady = true;
-      if (firstAdd === current) firstAdd = null;
-      release();
+    if (firstCart.phase === 'unknown') {
+      return reconcileCart(firstCart.gen).then(function (found) {
+        if (found) return doAdd();
+        if (firstCart.inflight) return Promise.reject(firstCartUnknownError());
+        // New user click after a settled unknown result: reconcile first, then
+        // allow one add. Waiters from the unknown round were already rejected.
+        firstCart.phase = 'idle';
+        return withFirstCart(null, doAdd);
+      });
     }
-    // A stalled first request must not block the others forever.
-    var timer = window.setTimeout(function () { settle(false); }, FIRST_ADD_WAIT_MS);
+
+    var gen = ++firstCart.gen;
+    firstCart.phase = 'pending';
+    firstCart.inflight = true;
+    var settled = false;
+    var uiSettled = false;
+    var resolveCaller;
+    var rejectCaller;
+    var caller = new Promise(function (resolve, reject) {
+      resolveCaller = resolve;
+      rejectCaller = reject;
+    });
+
+    function finishUi(ok, value) {
+      if (uiSettled) return;
+      uiSettled = true;
+      if (ok) resolveCaller(value);
+      else rejectCaller(value);
+    }
+
+    var reconcileTimer = window.setTimeout(function () {
+      if (gen !== firstCart.gen || settled) return;
+      firstCart.phase = 'unknown';
+      reconcileCart(gen);
+    }, FIRST_CART_RECONCILE_MS);
+
+    var uiTimer = window.setTimeout(function () {
+      if (gen !== firstCart.gen || settled) return;
+      firstCart.phase = 'unknown';
+      reconcileCart(gen);
+      finishUi(false, firstCartUnknownError());
+      releaseFirstCartWaiters();
+    }, FIRST_CART_UI_MS);
+
     var request = doAdd();
     request.then(
-      function (result) { window.clearTimeout(timer); settle(addSucceeded(result)); },
-      function () { window.clearTimeout(timer); settle(false); }
+      function (result) {
+        if (gen !== firstCart.gen) return;
+        window.clearTimeout(reconcileTimer);
+        window.clearTimeout(uiTimer);
+        settled = true;
+        firstCart.inflight = false;
+        if (addSucceeded(result)) {
+          markCartReady();
+          if (uiSettled) reconcileCart(gen);
+          finishUi(true, result);
+          releaseFirstCartWaiters();
+          return;
+        }
+        firstCart.phase = 'failed';
+        finishUi(true, result);
+        releaseFirstCartWaiters();
+      },
+      function (err) {
+        if (gen !== firstCart.gen) return;
+        window.clearTimeout(reconcileTimer);
+        window.clearTimeout(uiTimer);
+        settled = true;
+        firstCart.inflight = false;
+        firstCart.phase = 'unknown';
+        reconcileCart(gen).then(function (found) {
+          if (gen !== firstCart.gen) return;
+          if (found) markCartReady();
+          finishUi(false, firstCartUnknownError());
+          releaseFirstCartWaiters();
+        });
+      }
     );
-    return request;
+    return caller;
+  }
+
+  function afterFirstCart(hint, cart, doAdd, next) {
+    return withFirstCart(cart, doAdd).then(next, function (err) {
+      if (err && err.mmFirstCart) {
+        showBlocked(hint, err.message || msgFirstCartUnknown());
+        return { blocked: true, message: err.message || msgFirstCartUnknown() };
+      }
+      throw err;
+    });
   }
 
   function showBlocked(hint, message) {
@@ -523,7 +666,7 @@
     hint = hintFromDom(variantId, hint || {});
     variantId = parseId(variantId);
     if (!Number.isFinite(variantId)) {
-      return withFirstCart(null, doAdd).then(function (result) {
+      return afterFirstCart(hint, null, doAdd, function (result) {
         return verifyUnknownAdd(result, hint);
       });
     }
@@ -536,7 +679,7 @@
               showBlocked(hint, gate.message);
               return { blocked: true, message: gate.message, cart: cart };
             }
-            return withFirstCart(cart, doAdd).then(function (result) {
+            return afterFirstCart(hint, cart, doAdd, function (result) {
               return verifyAfterAdd(variantId, hint).then(
                 function (verified) {
                   invalidateCart();
@@ -559,7 +702,7 @@
           },
           function () {
             // cart.js unavailable: still let Shopify answer the add.
-            return withFirstCart(null, doAdd).then(function (result) {
+            return afterFirstCart(hint, null, doAdd, function (result) {
               return { blocked: false, result: result };
             });
           }
