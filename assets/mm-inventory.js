@@ -249,6 +249,42 @@
     return err;
   }
 
+  function httpStatusOf(value) {
+    if (!value) return 0;
+    if (value.xhr && typeof value.xhr.status === 'number') return value.xhr.status;
+    if (typeof value.status === 'number') return value.status;
+    return 0;
+  }
+
+  function shopifyErrorBody(value) {
+    if (!value) return null;
+    var xhr = value.xhr || value;
+    var body = xhr.responseJSON || value.data || null;
+    if (!body && xhr.responseText) {
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch (e) {
+        body = null;
+      }
+    }
+    return body && typeof body === 'object' ? body : null;
+  }
+
+  /**
+   * A complete Shopify cart 4xx is a proven non-mutating rejection.
+   * Missing status, abort, timeout, network loss and 5xx stay unknown.
+   * A 2xx/4xx mix or a 4xx after a partial write would not match this shape.
+   */
+  function isDefiniteRejection(value) {
+    var status = httpStatusOf(value);
+    if (status < 400 || status > 499) return false;
+    var body = shopifyErrorBody(value);
+    if (body && (body.description || body.message || Number(body.status) === status)) {
+      return true;
+    }
+    return false;
+  }
+
   function markCartReady() {
     firstCart.phase = 'confirmed';
   }
@@ -401,12 +437,23 @@
         finishUi(true, result);
         releaseFirstCartWaiters();
       },
-      function () {
+      function (err) {
         if (gen !== firstCart.gen) return;
         window.clearTimeout(reconcileTimer);
         window.clearTimeout(uiTimer);
         settled = true;
         firstCart.inflight = false;
+        if (isDefiniteRejection(err)) {
+          firstCart.phase = 'failed';
+          // Keep the original Shopify rejection for the caller.
+          if (uiSettled) {
+            releaseFirstCartWaiters();
+            return;
+          }
+          finishUi(false, err);
+          releaseFirstCartWaiters();
+          return;
+        }
         // End the loading state immediately. Do not wait for cart.js.
         releaseUnknownUi();
         reconcileCart(gen);

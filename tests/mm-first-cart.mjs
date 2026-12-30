@@ -6,6 +6,7 @@
  *
  * FC01–FC08 remain. KO01 covers timeout, unknown outcome and late answers.
  * KO02 covers bounded reconcile and locked recovery after an unknown result.
+ * KO03 covers unambiguous 4xx rejections versus unknown or partial outcomes.
  */
 import fs from 'fs';
 import http from 'http';
@@ -71,7 +72,7 @@ const server = http.createServer(async (req, res) => {
     cookies[cookies.length - 1].issued = cart;
   }
   if (p.abort) { req.socket.destroy(); return; }
-  if (p.status) return send(p.status, { status: p.status, message: 'Cart Error', description: 'x' });
+  if (p.status) return send(p.status, p.bare ? {} : { status: p.status, message: 'Cart Error', description: 'x' });
   const cart = cookieOf(req) || 'c' + (seq += 1);
   if (!carts.has(cart)) carts.set(cart, new Map());
   if (!p.apply) carts.get(cart).set(id, (carts.get(cart).get(id) || 0) + 1);
@@ -301,6 +302,135 @@ await test('KO02-A10 unknown add is not treated as success', {
   p: { add: (n, id) => (String(id) === '1' ? { abort: true } : {}) },
   ids: [1],
   expect: { status: [422], messages: (msgs) => msgs.every((m) => String(m).indexOf('კალათ') !== -1) }
+});
+
+await test('KO03-A01 jQuery 422 first add then second add', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: 1, carts: 0 },
+  after: async ({ page, add }) => {
+    const second = await add(page, [2]);
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return second[0].status === 200 && cart.items.length === 1 && Number(cart.items[0].variant_id) === 2 && carts.size === 1 && log.length === 2;
+  }
+});
+await test('KO03-A02 jQuery 422 while second product waits', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 200], lines: ['2x1'], requests: 2, carts: 1 }
+});
+await test('KO03-A03 fetch 422 still unlocks the next add', {
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 200], lines: ['2x1'], requests: 2, carts: 1 }
+});
+await test('KO03-A04 jQuery abort stays locked', {
+  via: 'jquery',
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: (n, a) => a.cookies.every((c) => String(c.id) === '1') },
+  after: async ({ page, add }) => {
+    const before = carts.size;
+    const again = await add(page, [3]);
+    return again[0].status === 422 && carts.size === before && ![...carts.values()].some((m) => m.has('3'));
+  }
+});
+await test('KO03-A05 jQuery hang keeps mutations locked', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { hang: true } : {}) },
+  ids: [1, 2],
+  expect: {
+    status: [422, 422],
+    requests: 1,
+    carts: 0,
+    ms: (v) => v >= 19000 && v < 26000,
+    messages: (msgs) => msgs.every((m) => String(m).indexOf('კალათ') !== -1)
+  }
+});
+await test('KO03-A06 jQuery 422 shows Shopify description', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: {
+    status: [422],
+    messages: (msgs) => msgs.length === 1 && msgs[0] === 'x'
+  }
+});
+await test('KO03-A07 jQuery 500 stays unknown', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 500 } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: 1, carts: 0, messages: (msgs) => msgs.every((m) => String(m).indexOf('კალათ') !== -1) },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && String(again[0].message).indexOf('კალათ') !== -1 && carts.size === 0 && log.length === 1;
+  }
+});
+await test('KO03-A08 extra click after jQuery 422 can add', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: { status: [422], carts: 0 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [3]);
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return again[0].status === 200 && cart.items.length === 1 && Number(cart.items[0].variant_id) === 3 && carts.size === 1;
+  }
+});
+await test('KO03-A09 extra click after jQuery abort cannot add', {
+  via: 'jquery',
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1],
+  expect: { status: [422] },
+  after: async ({ page, add }) => {
+    const before = carts.size;
+    const again = await add(page, [3]);
+    return again[0].status === 422 && carts.size === before && ![...carts.values()].some((m) => m.has('3'));
+  }
+});
+await test('KO03-A10 existing cart plus jQuery 422 stays usable', {
+  via: 'jquery',
+  seed: 9,
+  p: { add: (n, id) => (String(id) === '1' ? { status: 422 } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 200], lines: ['2x1', '9x1'], carts: 1 }
+});
+await test('KO03-A11 jQuery 422 then fetch add uses one cart', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: { status: [422], carts: 0 },
+  after: async ({ page }) => {
+    const second = await addFetch(page, [2]);
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return second[0].status === 200 && cart.items.length === 1 && Number(cart.items[0].variant_id) === 2 && carts.size === 1;
+  }
+});
+await test('KO03-A12 bare 4xx without Shopify JSON stays unknown', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422, bare: true } : {}) },
+  ids: [1],
+  expect: { requests: 1, carts: 0 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && String(again[0].message).indexOf('კალათ') !== -1 && carts.size === 0 && log.length === 1;
+  }
+});
+await test('KO03-A13 fetch abort still locks after KO03', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1, 2],
+  expect: {
+    status: [422, 422],
+    requests: (n, a) => a.cookies.every((c) => String(c.id) === '1'),
+    lines: []
+  }
+});
+await test('KO03-A14 fetch 500 after stall still matches KO01', {
+  p: { add: (n) => (n === 1 ? { ms: 11000, status: 500 } : {}) },
+  ids: [1, 2],
+  expect: { status: [500, 200], lines: ['2x1'], requests: 2, peak: 1, carts: 1 }
 });
 
 // Two tabs: each page has its own in-memory lock. Documented, not claimed fixed.
