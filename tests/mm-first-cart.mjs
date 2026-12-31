@@ -6,6 +6,8 @@
  *
  * FC01–FC08 remain. KO01 covers timeout, unknown outcome and late answers.
  * KO02 covers bounded reconcile and locked recovery after an unknown result.
+ * KO03 covers unambiguous 4xx rejections versus unknown or partial outcomes.
+ * KO04 covers shared Fetch/jQuery mutation classification and reconciliation.
  */
 import fs from 'fs';
 import http from 'http';
@@ -67,11 +69,23 @@ const server = http.createServer(async (req, res) => {
   if (p.apply) {
     const cart = cookieOf(req) || 'c' + (seq += 1);
     if (!carts.has(cart)) carts.set(cart, new Map());
-    carts.get(cart).set(id, (carts.get(cart).get(id) || 0) + 1);
+    carts.get(cart).set(id, (carts.get(cart).get(id) || 0) + (p.qty == null ? 1 : p.qty));
     cookies[cookies.length - 1].issued = cart;
   }
   if (p.abort) { req.socket.destroy(); return; }
-  if (p.status) return send(p.status, { status: p.status, message: 'Cart Error', description: 'x' });
+  if (p.status) {
+    const headers = {};
+    if (p.apply && !p.dropCookie && cookies[cookies.length - 1].issued) {
+      headers['Set-Cookie'] = `cart=${cookies[cookies.length - 1].issued}; path=/`;
+    }
+    if (p.retryAfter != null) headers['Retry-After'] = String(p.retryAfter);
+    const body = p.bare ? (p.rawBody ? p.rawBody : {}) : { status: p.status, message: 'Cart Error', description: p.description || 'x' };
+    if (typeof body === 'string') {
+      res.writeHead(p.status, { 'Content-Type': 'application/json', ...headers });
+      return res.end(body);
+    }
+    return send(p.status, body, headers);
+  }
   const cart = cookieOf(req) || 'c' + (seq += 1);
   if (!carts.has(cart)) carts.set(cart, new Map());
   if (!p.apply) carts.get(cart).set(id, (carts.get(cart).get(id) || 0) + 1);
@@ -145,8 +159,10 @@ await test('FC01 two products, no cart', { ids: [1, 2], expect: { status: [200, 
 await test('FC02 five products, no cart', { ids: [1, 2, 3, 4, 5], expect: { lines: ['1x1', '2x1', '3x1', '4x1', '5x1'], requests: 5, carts: 1 } });
 await test('FC03 jQuery adds, no cart', { via: 'jquery', ids: [1, 2], expect: { status: [200, 200], lines: ['1x1', '2x1'], requests: 2, carts: 1 } });
 await test('FC04 existing cart stays parallel', { seed: 9, ids: [1, 2, 3], expect: { lines: ['1x1', '2x1', '3x1', '9x1'], requests: 4, peak: 3, carts: 1 } });
-await test('FC05 first add fails, others kept', { p: { add: (n) => (n === 1 ? { status: 422 } : {}) }, ids: [1, 2, 3], expect: { status: [422, 200, 200], lines: ['2x1', '3x1'], requests: 3, carts: 1 } });
-await test('FC06 stalled first add 11 s then 500', { p: { add: (n) => (n === 1 ? { ms: 11000, status: 500 } : {}) }, ids: [1, 2], expect: { status: [500, 200], lines: ['2x1'], requests: 2, peak: 1, carts: 1, ms: (v) => v >= 11000 && v < 16000 } });
+// Shopify 422 can mean a partial add. Empty cart.js is not proof the add failed.
+await test('FC05 first add 422, later adds stay locked without cart proof', { p: { add: (n) => (n === 1 ? { status: 422 } : {}) }, ids: [1, 2, 3], expect: { status: [422, 422, 422], requests: 1, carts: 0 } });
+// HTTP 500 can follow a mutation. The next add must not start a second cart.
+await test('FC06 stalled first add 11 s then 500', { p: { add: (n) => (n === 1 ? { ms: 11000, status: 500 } : {}) }, ids: [1, 2], expect: { status: (s) => s[0] === 500 && s[1] === 422, requests: 1, carts: 0, ms: (v) => v >= 11000 && v < 20000 } });
 await test('FC07 same product twice', { ids: [1, 1], expect: { status: [200, 200], lines: ['1x2'], requests: 2, carts: 1 } });
 await test('FC08 single add, no delay', { ids: [1], expect: { lines: ['1x1'], requests: 1, ms: (v) => v < 1000 } });
 
@@ -159,7 +175,7 @@ await test('KO01-A01 first add then second add', {
     return second[0].status === 200 && cart.items.length === 2 && carts.size === 1;
   }
 });
-await test('KO01-A02 first add fails clearly', { p: { add: (n) => (n === 1 ? { status: 422 } : {}) }, ids: [1, 2], expect: { status: [422, 200], lines: ['2x1'], requests: 2, carts: 1 } });
+await test('KO01-A02 first add 422 is not treated as mutation-free', { p: { add: (n) => (n === 1 ? { status: 422 } : {}) }, ids: [1, 2], expect: { status: [422, 422], requests: 1, carts: 0 } });
 await test('KO01-A03 first add 11 s then 200, second waits', {
   p: { add: (n) => (n === 1 ? { ms: 11000 } : {}) },
   ids: [1, 2],
@@ -168,7 +184,7 @@ await test('KO01-A03 first add 11 s then 200, second waits', {
 await test('KO01-A04 first add timeout then HTTP 500', {
   p: { add: (n) => (n === 1 ? { ms: 11000, status: 500 } : {}) },
   ids: [1, 2],
-  expect: { status: [500, 200], lines: ['2x1'], requests: 2, peak: 1, carts: 1 }
+  expect: { status: (s) => s[0] === 500 && s[1] === 422, requests: 1, carts: 0 }
 });
 await test('KO01-A05 first add hangs, UI is released', {
   p: { add: (n) => (n === 1 ? { hang: true } : {}) },
@@ -301,6 +317,302 @@ await test('KO02-A10 unknown add is not treated as success', {
   p: { add: (n, id) => (String(id) === '1' ? { abort: true } : {}) },
   ids: [1],
   expect: { status: [422], messages: (msgs) => msgs.every((m) => String(m).indexOf('კალათ') !== -1) }
+});
+
+await test('KO03-A01 jQuery 422 first add does not unlock without cart proof', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: 1, carts: 0 },
+  after: async ({ page, add }) => {
+    const second = await add(page, [2]);
+    return second[0].status === 422 && log.length === 1 && carts.size === 0;
+  }
+});
+await test('KO03-A02 jQuery 422 while second product waits stays locked', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 422], requests: 1, carts: 0 }
+});
+await test('KO03-A03 fetch 422 matches jQuery lock without cart proof', {
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 422], requests: 1, carts: 0 }
+});
+await test('KO03-A04 jQuery abort stays locked', {
+  via: 'jquery',
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: (n, a) => a.cookies.every((c) => String(c.id) === '1') },
+  after: async ({ page, add }) => {
+    const before = carts.size;
+    const again = await add(page, [3]);
+    return again[0].status === 422 && carts.size === before && ![...carts.values()].some((m) => m.has('3'));
+  }
+});
+await test('KO03-A05 jQuery hang keeps mutations locked', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { hang: true } : {}) },
+  ids: [1, 2],
+  expect: {
+    status: [422, 422],
+    requests: 1,
+    carts: 0,
+    ms: (v) => v >= 19000 && v < 26000,
+    messages: (msgs) => msgs.every((m) => String(m).indexOf('კალათ') !== -1)
+  }
+});
+await test('KO03-A06 jQuery 422 shows Shopify description', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: {
+    status: [422],
+    messages: (msgs) => msgs.length === 1 && msgs[0] === 'x'
+  }
+});
+await test('KO03-A07 jQuery 500 stays unknown', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 500 } : {}) },
+  ids: [1],
+  expect: { status: [500], requests: 1, carts: 0 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && String(again[0].message).indexOf('კალათ') !== -1 && carts.size === 0 && log.length === 1;
+  }
+});
+await test('KO03-A08 extra click after jQuery 422 stays locked without cart proof', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: { status: [422], carts: 0 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [3]);
+    return again[0].status === 422 && log.length === 1 && carts.size === 0;
+  }
+});
+await test('KO03-A09 extra click after jQuery abort cannot add', {
+  via: 'jquery',
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1],
+  expect: { status: [422] },
+  after: async ({ page, add }) => {
+    const before = carts.size;
+    const again = await add(page, [3]);
+    return again[0].status === 422 && carts.size === before && ![...carts.values()].some((m) => m.has('3'));
+  }
+});
+await test('KO03-A10 existing cart plus jQuery 422 stays usable', {
+  via: 'jquery',
+  seed: 9,
+  p: { add: (n, id) => (String(id) === '1' ? { status: 422 } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 200], lines: ['2x1', '9x1'], carts: 1 }
+});
+await test('KO03-A11 jQuery 422 then fetch add stays locked without cart proof', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: { status: [422], carts: 0 },
+  after: async ({ page }) => {
+    const second = await addFetch(page, [2]);
+    return second[0].status === 422 && log.length === 1 && carts.size === 0;
+  }
+});
+await test('KO03-A12 bare 4xx without Shopify JSON stays unknown', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422, bare: true } : {}) },
+  ids: [1],
+  expect: { requests: 1, carts: 0 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && String(again[0].message).indexOf('კალათ') !== -1 && carts.size === 0 && log.length === 1;
+  }
+});
+await test('KO03-A13 fetch abort still locks after KO03', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1, 2],
+  expect: {
+    status: [422, 422],
+    requests: (n, a) => a.cookies.every((c) => String(c.id) === '1'),
+    lines: []
+  }
+});
+await test('KO03-A14 fetch 500 after stall does not unlock a second cart', {
+  p: { add: (n) => (n === 1 ? { ms: 11000, status: 500 } : {}) },
+  ids: [1, 2],
+  expect: { status: (s) => s[0] === 500 && s[1] === 422, requests: 1, carts: 0 }
+});
+
+await test('KO04-A01 jquery 422 mutation-free on established cart allows next add', {
+  via: 'jquery',
+  seed: 9,
+  p: { add: (n, id) => (String(id) === '1' ? { status: 422, description: 'Cannot find variant' } : {}) },
+  ids: [1],
+  expect: { status: [422], lines: ['9x1'], carts: 1 },
+  after: async ({ page, add }) => {
+    const second = await add(page, [2]);
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return second[0].status === 200 && cart.items.some((i) => Number(i.variant_id) === 2) && carts.size === 1;
+  }
+});
+await test('KO04-A02 fetch 422 mutation-free matches jquery', {
+  seed: 9,
+  p: { add: (n, id) => (String(id) === '1' ? { status: 422, description: 'Cannot find variant' } : {}) },
+  ids: [1],
+  expect: { status: [422], lines: ['9x1'], carts: 1 },
+  after: async ({ page, add }) => {
+    const second = await add(page, [2]);
+    return second[0].status === 200 && carts.size === 1;
+  }
+});
+await test('KO04-A03 jquery 422 partial mutation verifies cart', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422, apply: true, description: "You can't add more X to the cart." } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: 1 },
+  after: async ({ page, add }) => {
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    const second = await add(page, [2]);
+    const after = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return cart.items.some((i) => Number(i.variant_id) === 1) && second[0].status === 200 && after.items.length === 2 && carts.size === 1;
+  }
+});
+await test('KO04-A04 fetch 422 partial mutation verifies cart', {
+  p: { add: (n) => (n === 1 ? { status: 422, apply: true, description: "You can't add more X to the cart." } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: 1 },
+  after: async ({ page, add }) => {
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    const second = await add(page, [2]);
+    return cart.items.some((i) => Number(i.variant_id) === 1) && second[0].status === 200 && carts.size === 1;
+  }
+});
+await test('KO04-A05 partial mutation without cookie stays locked', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422, apply: true, dropCookie: true } : {}) },
+  ids: [1],
+  expect: { status: [422], requests: 1 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && log.length === 1 && ![...carts.values()].some((m) => m.has('2'));
+  }
+});
+await test('KO04-A06 fetch 500 after possible mutation does not unlock', {
+  p: { add: (n) => (n === 1 ? { status: 500, apply: true, dropCookie: true } : {}) },
+  ids: [1],
+  expect: { status: [500], requests: 1 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status !== 200 && log.filter((id) => String(id) === '2').length === 0 && ![...carts.values()].some((m) => m.has('2'));
+  }
+});
+await test('KO04-A07 jquery 500 after possible mutation does not unlock', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 500, apply: true, dropCookie: true } : {}) },
+  ids: [1],
+  expect: { requests: 1 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && log.filter((id) => String(id) === '2').length === 0 && ![...carts.values()].some((m) => m.has('2'));
+  }
+});
+await test('KO04-A08 4xx without reliable error body stays conservative', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 422, bare: true, rawBody: '{nope' } : {}) },
+  ids: [1],
+  expect: { requests: 1, carts: 0 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && log.length === 1;
+  }
+});
+await test('KO04-A09 429 with Retry-After blocks premature follow-up', {
+  p: { add: (n) => (n === 1 ? { status: 429, retryAfter: 2, description: 'Too Many Requests' } : {}) },
+  ids: [1, 2],
+  expect: { requests: 1, carts: 0 },
+  after: async () => log.length === 1
+});
+await test('KO04-A10 429 without Retry-After stays bounded', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { status: 429, description: 'Too Many Requests' } : {}) },
+  ids: [1, 2],
+  expect: { requests: 1, ms: (v) => v < 8000 }
+});
+await test('KO04-A11 network abort after mutation is not retried', {
+  p: { add: (n, id) => (String(id) === '1' ? { abort: true, apply: true } : {}) },
+  ids: [1, 2],
+  expect: { status: [422, 422], requests: (n, a) => a.cookies.every((c) => String(c.id) === '1') }
+});
+await test('KO04-A12 reconcile with confirmed cart syncs quantities', {
+  p: { add: (n) => (n === 1 ? { status: 422, apply: true } : {}) },
+  ids: [1],
+  expect: { status: [422] },
+  after: async ({ page }) => {
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return cart.item_count === 1 && Number(cart.items[0].variant_id) === 1;
+  }
+});
+await test('KO04-A13 empty reconcile does not unlock', {
+  p: { add: (n) => (n === 1 ? { status: 422 } : {}) },
+  ids: [1],
+  expect: { status: [422], carts: 0 },
+  after: async ({ page, add }) => {
+    const again = await add(page, [2]);
+    return again[0].status === 422 && log.length === 1 && carts.size === 0;
+  }
+});
+await test('KO04-A14 hanging reconcile ends UI and keeps lock', {
+  p: { add: (n) => (n === 1 ? { status: 500 } : {}), cart: { hang: true, afterAdd: true } },
+  ids: [1, 2],
+  expect: { requests: 1, ms: (v) => v < 8000, status: (s) => s[0] === 500 && s[1] === 422 }
+});
+await test('KO04-A15 five fast adds keep every product', {
+  ids: [1, 2, 3, 4, 5],
+  expect: { lines: ['1x1', '2x1', '3x1', '4x1', '5x1'], requests: 5, carts: 1 }
+});
+await test('KO04-A16 multi-item partial success is not reported as full success', {
+  ids: [1],
+  expect: { requests: 1 },
+  after: async ({ page }) => {
+    reset({ add: () => ({ status: 422, apply: true, qty: 1, description: 'Only 1 item was added to your cart.' }) });
+    await page.goto(url, { waitUntil: 'load' });
+    const reply = await page.evaluate(() => fetch('/cart/add.js', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: [{ id: 1, quantity: 2 }, { id: 2, quantity: 1 }] })
+    }).then(async (r) => ({ status: r.status, ok: r.ok })));
+    const cart = await page.evaluate(() => fetch('/cart.js').then((r) => r.json()));
+    return reply.status === 422 && reply.ok === false && cart.item_count >= 1;
+  }
+});
+await test('KO04-A17 existing cart stays consistent after error', {
+  seed: 9,
+  p: { add: (n, id) => (String(id) === '1' ? { status: 422 } : {}) },
+  ids: [1, 2],
+  expect: { carts: 1, lines: (lines) => lines.includes('9x1') && lines.includes('2x1') }
+});
+await test('KO04-A18 confirmed success still covered by fly-to-cart suite', {
+  ids: [1],
+  expect: { status: [200], lines: ['1x1'], carts: 1 }
+});
+await test('KO04-A19 unconfirmed 422 is not treated as success', {
+  p: { add: (n) => (n === 1 ? { status: 422, apply: true } : {}) },
+  ids: [1],
+  expect: { status: [422] }
+});
+await test('KO04-A20 Georgian unknown and rate-limit texts', {
+  via: 'jquery',
+  p: { add: (n) => (n === 1 ? { hang: true } : {}) },
+  ids: [1],
+  expect: { status: [422], ms: (v) => v >= 19000 && v < 26000, messages: (msgs) => msgs.every((m) => /კალათაში დამატების შედეგი უცნობია/.test(String(m)) && /შეამოწმოთ კალათა/.test(String(m))) },
+  after: async ({ page }) => {
+    reset({ add: () => ({ status: 429, retryAfter: 1 }) });
+    await page.goto(url, { waitUntil: 'load' });
+    const reply = await addJquery(page, [1]);
+    return /მოთხოვნები დროებით შეიზღუდა/.test(String(reply[0].message)) && /სცადოთ თავიდან/.test(String(reply[0].message));
+  }
 });
 
 // Two tabs: each page has its own in-memory lock. Documented, not claimed fixed.
