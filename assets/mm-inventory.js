@@ -25,7 +25,7 @@
   var FIRST_CART_UI_MS = 20000;
   var FIRST_CART_GET_MS = 4000;
   var RATE_LIMIT_FALLBACK_MS = 4000;
-  var RATE_LIMIT_MAX_MS = 60000;
+  var FIRST_CART_BODY_MS = 4000;
   var origFetch = window.fetch.bind(window);
   var patchedShopify = false;
   var patchedJquery = false;
@@ -297,15 +297,37 @@
 
   function retryAfterMs(header) {
     if (header == null || header === '') return RATE_LIMIT_FALLBACK_MS;
-    var seconds = Number(header);
-    if (Number.isFinite(seconds) && seconds >= 0) {
-      return Math.min(RATE_LIMIT_MAX_MS, Math.max(0, seconds * 1000));
+    var raw = String(header).trim();
+    if (!raw) return RATE_LIMIT_FALLBACK_MS;
+    if (/^\d+(\.\d+)?$/.test(raw)) {
+      var seconds = Number(raw);
+      if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
     }
-    var when = Date.parse(header);
-    if (Number.isFinite(when)) {
-      return Math.min(RATE_LIMIT_MAX_MS, Math.max(0, when - Date.now()));
-    }
+    var when = Date.parse(raw);
+    if (Number.isFinite(when)) return Math.max(0, when - Date.now());
     return RATE_LIMIT_FALLBACK_MS;
+  }
+
+  function rateLimitActive() {
+    return firstCart.rateLimitUntil > Date.now();
+  }
+
+  function noteRateLimit(header) {
+    var until = Date.now() + retryAfterMs(header);
+    if (until > firstCart.rateLimitUntil) firstCart.rateLimitUntil = until;
+  }
+
+  function readRetryAfterHeader(result) {
+    try {
+      if (result && result.headers && typeof result.headers.get === 'function') {
+        return result.headers.get('Retry-After');
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      var xhr = result && (result.xhr || result);
+      if (xhr && typeof xhr.getResponseHeader === 'function') return xhr.getResponseHeader('Retry-After');
+    } catch (e2) { /* ignore */ }
+    return null;
   }
 
   function cartFingerprint(cart) {
@@ -329,91 +351,115 @@
   function classifyAddOutcome(info) {
     var status = Number(info && info.status) || 0;
     if (status === 429) return 'RATE_LIMITED';
-    if (info && !info.rejected && status >= 200 && status < 300 && addSucceeded(info.result)) {
+    if (
+      info &&
+      !info.rejected &&
+      !info.bodyTimeout &&
+      !info.bodyFailed &&
+      status >= 200 &&
+      status < 300 &&
+      addSucceeded(info.result) &&
+      info.body &&
+      (info.body.variant_id || info.body.id || (info.body.items && info.body.items.length))
+    ) {
       return 'CONFIRMED_SUCCESS';
     }
     return 'RECONCILIATION_REQUIRED';
   }
 
+  function inspectInfo(result, extra) {
+    extra = extra || {};
+    return {
+      status: extra.status != null ? extra.status : httpStatusOf(result),
+      body: extra.body != null ? extra.body : null,
+      retryAfter: extra.retryAfter != null ? extra.retryAfter : readRetryAfterHeader(result),
+      result: result,
+      fetch: !!extra.fetch,
+      rejected: !!extra.rejected,
+      bodyTimeout: !!extra.bodyTimeout,
+      bodyFailed: !!extra.bodyFailed
+    };
+  }
+
   function inspectAddResult(result) {
     if (result && typeof result.clone === 'function') {
-      var retryAfter = null;
+      var retryAfter = readRetryAfterHeader(result);
+      var status = result.status;
+      if (status === 429) {
+        return Promise.resolve(inspectInfo(result, { status: status, retryAfter: retryAfter, fetch: true }));
+      }
+      var cloned;
       try {
-        retryAfter = result.headers && result.headers.get('Retry-After');
-      } catch (e) { /* ignore */ }
-      return result
-        .clone()
-        .json()
-        .then(
-          function (body) {
-            return {
-              status: result.status,
-              body: body,
+        cloned = result.clone();
+      } catch (e) {
+        return Promise.resolve(
+          inspectInfo(result, { status: status, retryAfter: retryAfter, fetch: true, bodyFailed: true })
+        );
+      }
+      return new Promise(function (resolve) {
+        var settled = false;
+        var timer = window.setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          resolve(
+            inspectInfo(result, {
+              status: status,
               retryAfter: retryAfter,
-              result: result,
               fetch: true,
-              rejected: false
-            };
+              bodyTimeout: true
+            })
+          );
+        }, FIRST_CART_BODY_MS);
+        cloned.json().then(
+          function (body) {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            resolve(inspectInfo(result, { status: status, body: body, retryAfter: retryAfter, fetch: true }));
           },
           function () {
-            return {
-              status: result.status,
-              body: null,
-              retryAfter: retryAfter,
-              result: result,
-              fetch: true,
-              rejected: false
-            };
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            resolve(
+              inspectInfo(result, { status: status, retryAfter: retryAfter, fetch: true, bodyFailed: true })
+            );
           }
         );
-    }
-    if (result && result.xhr) {
-      var ra = null;
-      try {
-        ra = result.xhr.getResponseHeader && result.xhr.getResponseHeader('Retry-After');
-      } catch (e2) { /* ignore */ }
-      return Promise.resolve({
-        status: result.xhr.status,
-        body: result.data || shopifyErrorBody(result),
-        retryAfter: ra,
-        result: result,
-        fetch: false,
-        rejected: false
       });
     }
-    return Promise.resolve({
-      status: httpStatusOf(result),
-      body: shopifyErrorBody(result),
-      retryAfter: null,
-      result: result,
-      fetch: false,
-      rejected: false
-    });
+    if (result && result.xhr) {
+      return Promise.resolve(
+        inspectInfo(result, {
+          status: result.xhr.status,
+          body: result.data || shopifyErrorBody(result),
+          retryAfter: readRetryAfterHeader(result),
+          fetch: false
+        })
+      );
+    }
+    return Promise.resolve(
+      inspectInfo(result, {
+        status: httpStatusOf(result),
+        body: shopifyErrorBody(result),
+        fetch: false
+      })
+    );
   }
 
   function inspectAddError(err) {
     if (err && err.xhr) {
-      var ra = null;
-      try {
-        ra = err.xhr.getResponseHeader && err.xhr.getResponseHeader('Retry-After');
-      } catch (e) { /* ignore */ }
-      return Promise.resolve({
-        status: err.xhr.status || 0,
-        body: shopifyErrorBody(err),
-        retryAfter: ra,
-        result: err,
-        fetch: false,
-        rejected: true
-      });
+      return Promise.resolve(
+        inspectInfo(err, {
+          status: err.xhr.status || 0,
+          body: shopifyErrorBody(err),
+          retryAfter: readRetryAfterHeader(err),
+          fetch: false,
+          rejected: true
+        })
+      );
     }
-    return Promise.resolve({
-      status: 0,
-      body: null,
-      retryAfter: null,
-      result: err,
-      fetch: false,
-      rejected: true
-    });
+    return Promise.resolve(inspectInfo(err, { status: 0, fetch: false, rejected: true }));
   }
 
   function markCartReady() {
@@ -489,39 +535,55 @@
    * unknown        -> UI may stop waiting; mutations stay locked unless cart.js
    *                   shows a confirmed cart. Empty cart.js does not unlock.
    * confirmed      -> cart cookie exists; adds may run in parallel
+   * Rate-limit deadline is independent of these phases and blocks every
+   * guarded add POST until it expires. Expiry does not prove a mutation failed.
    */
+  function observeAddOutcome(request) {
+    return request.then(
+      function (result) {
+        return inspectAddResult(result).then(function (info) {
+          if (classifyAddOutcome(info) === 'RATE_LIMITED') noteRateLimit(info.retryAfter);
+          return result;
+        });
+      },
+      function (err) {
+        return inspectAddError(err).then(function (info) {
+          if (classifyAddOutcome(info) === 'RATE_LIMITED') noteRateLimit(info.retryAfter);
+          throw err;
+        });
+      }
+    );
+  }
+
+  function sendGuardedAdd(doAdd) {
+    if (rateLimitActive()) return Promise.reject(firstCartRateLimitError());
+    return doAdd();
+  }
+
   function withFirstCart(cart, doAdd) {
     if (cart && Number(cart.item_count) > 0) markCartReady();
-    if (firstCart.phase === 'confirmed') return doAdd();
+    if (rateLimitActive()) return Promise.reject(firstCartRateLimitError());
+    if (firstCart.phase === 'confirmed') return observeAddOutcome(sendGuardedAdd(doAdd));
 
-    if (firstCart.phase === 'rate_limited' && Date.now() < firstCart.rateLimitUntil) {
-      return Promise.reject(firstCartRateLimitError());
-    }
-
-    if ((firstCart.phase === 'unknown' || firstCart.phase === 'rate_limited') && firstCart.inflight) {
-      return Promise.reject(firstCart.phase === 'rate_limited' ? firstCartRateLimitError() : firstCartUnknownError());
+    if (firstCart.phase === 'unknown' && firstCart.inflight) {
+      return Promise.reject(firstCartUnknownError());
     }
 
     if (firstCart.inflight || firstCart.phase === 'pending') {
       return waitForFirstCart().then(function () {
+        if (rateLimitActive()) return Promise.reject(firstCartRateLimitError());
         if (firstCart.phase === 'unknown') return Promise.reject(firstCartUnknownError());
-        if (firstCart.phase === 'rate_limited' && Date.now() < firstCart.rateLimitUntil) {
-          return Promise.reject(firstCartRateLimitError());
-        }
         return withFirstCart(null, doAdd);
       });
     }
 
-    if (firstCart.phase === 'unknown' || firstCart.phase === 'rate_limited') {
+    if (firstCart.phase === 'unknown') {
       return reconcileCart(firstCart.gen).then(function (status) {
-        if (status === 'confirmed') return doAdd();
-        if (firstCart.phase === 'rate_limited' && Date.now() >= firstCart.rateLimitUntil) {
-          firstCart.phase = 'failed';
-          return doAdd();
+        if (rateLimitActive()) return Promise.reject(firstCartRateLimitError());
+        if (status === 'confirmed' && firstCart.phase === 'confirmed') {
+          return withFirstCart(firstCart.lastCart, doAdd);
         }
-        return Promise.reject(
-          firstCart.phase === 'rate_limited' ? firstCartRateLimitError() : firstCartUnknownError()
-        );
+        return Promise.reject(firstCartUnknownError());
       });
     }
 
@@ -569,7 +631,7 @@
         finishUi(false, firstCartRateLimitError());
         return;
       }
-      if (!info || !info.status) {
+      if (!info || info.bodyTimeout || info.bodyFailed || !info.status) {
         finishUi(false, firstCartUnknownError());
         return;
       }
@@ -579,54 +641,43 @@
 
     function settleReconcile(info, rateLimited) {
       firstCart.inflight = false;
-      if (rateLimited) {
-        firstCart.phase = 'rate_limited';
-        firstCart.rateLimitUntil = Date.now() + retryAfterMs(info && info.retryAfter);
-      } else {
-        firstCart.phase = 'unknown';
-      }
+      if (rateLimited) noteRateLimit(info && info.retryAfter);
+      firstCart.phase = 'unknown';
       finishForCaller(info, rateLimited);
-      var waitMs = rateLimited ? Math.max(0, firstCart.rateLimitUntil - Date.now()) : 0;
-      window.setTimeout(function () {
+      releaseFirstCartWaiters();
+      reconcileCart(gen).then(function (status) {
         if (gen !== firstCart.gen) return;
-        reconcileCart(gen).then(function (status) {
-          if (gen !== firstCart.gen) return;
-          if (status === 'confirmed') {
-            releaseFirstCartWaiters();
-            return;
-          }
-          var after = firstCart.lastCart;
-          var unchanged =
-            status !== 'unknown' &&
-            after &&
-            hadEstablishedCart(firstCart.beforeCart) &&
-            cartFingerprint(after) === cartFingerprint(firstCart.beforeCart);
-          if (unchanged) {
-            firstCart.phase = 'failed';
-            releaseFirstCartWaiters();
-            return;
-          }
-          if (rateLimited && Date.now() >= firstCart.rateLimitUntil && status !== 'confirmed') {
-            // Empty cart.js is still not proof; keep mutations locked.
-            firstCart.phase = 'unknown';
-          } else {
-            firstCart.phase = 'unknown';
-          }
+        if (status === 'confirmed') {
           releaseFirstCartWaiters();
-        });
-      }, waitMs);
+          return;
+        }
+        var after = firstCart.lastCart;
+        var unchanged =
+          status !== 'unknown' &&
+          after &&
+          hadEstablishedCart(firstCart.beforeCart) &&
+          cartFingerprint(after) === cartFingerprint(firstCart.beforeCart);
+        if (unchanged && !rateLimitActive()) {
+          firstCart.phase = 'failed';
+          releaseFirstCartWaiters();
+          return;
+        }
+        firstCart.phase = 'unknown';
+        releaseFirstCartWaiters();
+      });
     }
 
-    var request = doAdd();
+    var request = sendGuardedAdd(doAdd);
     request.then(
       function (result) {
         if (gen !== firstCart.gen) return;
-        window.clearTimeout(reconcileTimer);
-        window.clearTimeout(uiTimer);
-        settled = true;
         inspectAddResult(result).then(function (info) {
           if (gen !== firstCart.gen) return;
+          window.clearTimeout(reconcileTimer);
+          window.clearTimeout(uiTimer);
+          settled = true;
           var kind = classifyAddOutcome(info);
+          if (kind === 'RATE_LIMITED') noteRateLimit(info.retryAfter);
           if (kind === 'CONFIRMED_SUCCESS') {
             firstCart.inflight = false;
             markCartReady();
@@ -636,16 +687,40 @@
             return;
           }
           settleReconcile(info, kind === 'RATE_LIMITED');
+        }, function () {
+          if (gen !== firstCart.gen) return;
+          window.clearTimeout(reconcileTimer);
+          window.clearTimeout(uiTimer);
+          settled = true;
+          settleReconcile({ status: 0 }, false);
         });
       },
       function (err) {
         if (gen !== firstCart.gen) return;
-        window.clearTimeout(reconcileTimer);
-        window.clearTimeout(uiTimer);
-        settled = true;
+        if (err && err.mmRateLimited) {
+          window.clearTimeout(reconcileTimer);
+          window.clearTimeout(uiTimer);
+          settled = true;
+          firstCart.inflight = false;
+          firstCart.phase = firstCart.phase === 'pending' ? 'idle' : firstCart.phase;
+          finishUi(false, err);
+          releaseFirstCartWaiters();
+          return;
+        }
         inspectAddError(err).then(function (info) {
           if (gen !== firstCart.gen) return;
-          settleReconcile(info, classifyAddOutcome(info) === 'RATE_LIMITED');
+          window.clearTimeout(reconcileTimer);
+          window.clearTimeout(uiTimer);
+          settled = true;
+          var kind = classifyAddOutcome(info);
+          if (kind === 'RATE_LIMITED') noteRateLimit(info.retryAfter);
+          settleReconcile(info, kind === 'RATE_LIMITED');
+        }, function () {
+          if (gen !== firstCart.gen) return;
+          window.clearTimeout(reconcileTimer);
+          window.clearTimeout(uiTimer);
+          settled = true;
+          settleReconcile({ status: 0 }, false);
         });
       }
     );
@@ -886,18 +961,13 @@
     if (!result || typeof result.clone !== 'function') {
       return Promise.resolve({ blocked: false, result: result });
     }
-    return result
-      .clone()
-      .json()
-      .then(function (data) {
-        if (!data || data.status) return { blocked: false, result: result };
-        var id = parseId(data.variant_id || data.id);
-        if (!Number.isFinite(id)) return { blocked: false, result: result };
-        return finishUnknownVerify(id, hint, result);
-      })
-      .catch(function () {
-        return { blocked: false, result: result };
-      });
+    return inspectAddResult(result).then(function (info) {
+      var data = info && info.body;
+      if (!data || data.status) return { blocked: false, result: result };
+      var id = parseId(data.variant_id || data.id);
+      if (!Number.isFinite(id)) return { blocked: false, result: result };
+      return finishUnknownVerify(id, hint, result);
+    });
   }
 
   function parseJqueryData(data) {
